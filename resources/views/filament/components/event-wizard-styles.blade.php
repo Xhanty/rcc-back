@@ -107,7 +107,14 @@ h1, h2, h3,
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
 }
 
-.dark .fi-ta-header-toolbar,
+.fi-ta-ctn {
+    overflow: hidden !important;
+}
+
+.dark .fi-ta-header-toolbar {
+    background-color: transparent !important;
+}
+
 .dark .fi-ta-table > thead > tr {
     background-color: #1C2222 !important;
 }
@@ -480,7 +487,7 @@ h1, h2, h3,
 }
 
 @media (max-width: 1023px) {
-    /* MODO CLARO por defecto para el Dock Inferior */
+    /* MODO CLARO por defecto para el Dock Inferior (z-index por debajo de modales de Filament) */
     .rcc-mobile-dock {
         position: fixed;
         bottom: 0.75rem;
@@ -488,7 +495,7 @@ h1, h2, h3,
         right: 0.75rem;
         max-width: 28rem;
         margin: 0 auto;
-        z-index: 45;
+        z-index: 25;
         display: flex;
         align-items: center;
         justify-content: space-around;
@@ -499,6 +506,31 @@ h1, h2, h3,
         -webkit-backdrop-filter: blur(16px);
         border: 1px solid rgba(27, 77, 79, 0.18);
         box-shadow: 0 12px 28px -4px rgba(27, 77, 79, 0.2);
+    }
+
+    /* Ocultar el Dock Inferior automáticamente cuando hay un modal abierto (ej. Asignar Permisos) */
+    body:has(.fi-modal-open) .rcc-mobile-dock,
+    body:has([role="dialog"][aria-modal="true"]) .rcc-mobile-dock {
+        display: none !important;
+    }
+
+    /* Asegurar que el footer del modal (Guardar / Cancelar) siempre sea visible en móvil */
+    .fi-modal-window {
+        max-height: 92dvh !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .fi-modal-content {
+        overflow-y: auto !important;
+        flex: 1 1 auto !important;
+    }
+
+    .fi-modal-footer {
+        flex-shrink: 0 !important;
+        position: sticky !important;
+        bottom: 0 !important;
+        z-index: 10 !important;
     }
 
     /* MODO OSCURO CARBÓN para el Dock Inferior */
@@ -829,38 +861,44 @@ h1, h2, h3,
 }
 
 @media (max-width: 767px) {
+    /* En celular: reemplazar la barra horizontal oculta por un Selector desplegable claro de pasos */
     .rcc-event-wizard .fi-sc-wizard-header {
-        scrollbar-width: none !important;
-        -ms-overflow-style: none !important;
-        padding: 0.375rem !important;
-        gap: 0.375rem !important;
-        background: rgba(0, 0, 0, 0.2) !important;
-    }
-
-    .rcc-event-wizard .fi-sc-wizard-header::-webkit-scrollbar {
         display: none !important;
     }
 
-    .rcc-event-wizard .fi-sc-wizard-header-step-btn {
-        padding: 0.375rem 0.625rem !important;
-        gap: 0.375rem !important;
+    .rcc-wizard-mobile-selector-wrap {
+        display: flex !important;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.85rem 1rem 0.5rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
     }
 
-    .rcc-event-wizard .fi-sc-wizard-header-step-icon-ctn {
-        width: 1.625rem !important;
-        height: 1.625rem !important;
-        min-width: 1.625rem !important;
-        font-size: 0.6875rem !important;
+    .rcc-wizard-mobile-selector-label {
+        font-family: 'Montserrat', sans-serif;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #D97706;
     }
 
-    .rcc-event-wizard .fi-sc-wizard-header-step-separator,
-    .rcc-event-wizard .fi-sc-wizard-header-step-description {
-        display: none !important;
+    .rcc-wizard-mobile-selector {
+        width: 100%;
+        padding: 0.65rem 0.9rem;
+        border-radius: 0.75rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        border: 1.5px solid #1B4D4F;
+        background-color: #FFFFFF;
+        color: #0F172A;
+        outline: none;
     }
 
-    .rcc-event-wizard .fi-sc-wizard-header-step-label {
-        font-size: 0.75rem !important;
-        white-space: nowrap !important;
+    .dark .rcc-wizard-mobile-selector {
+        background-color: #1D2323;
+        color: #FFFFFF;
+        border-color: #D97706;
     }
 
     .rcc-event-wizard .fi-sc-wizard-footer {
@@ -887,6 +925,10 @@ h1, h2, h3,
 }
 
 @media (min-width: 768px) {
+    .rcc-wizard-mobile-selector-wrap {
+        display: none !important;
+    }
+
     .rcc-event-wizard .fi-sc-wizard-footer {
         display: none !important;
     }
@@ -1099,11 +1141,71 @@ h1, h2, h3,
                 closeBtn.addEventListener('click', function () { toggleSheet(false); });
             }
             backdrop.addEventListener('click', function () { toggleSheet(false); });
+
+            /* 3. Selector desplegable de pasos para el Wizard de Eventos en celular */
+            function initWizardMobileSelector() {
+                const wizard = document.querySelector('.rcc-event-wizard');
+                if (!wizard || wizard.querySelector('.rcc-wizard-mobile-selector-wrap')) return;
+
+                const stepBtns = Array.from(wizard.querySelectorAll('.fi-sc-wizard-header-step-btn'));
+                if (stepBtns.length === 0) return;
+
+                const wrap = document.createElement('div');
+                wrap.className = 'rcc-wizard-mobile-selector-wrap';
+
+                const label = document.createElement('label');
+                label.className = 'rcc-wizard-mobile-selector-label';
+                label.textContent = 'Sección del Evento (Selecciona para cambiar):';
+
+                const select = document.createElement('select');
+                select.className = 'rcc-wizard-mobile-selector';
+
+                stepBtns.forEach(function (btn, index) {
+                    const labelEl = btn.querySelector('.fi-sc-wizard-header-step-label');
+                    const text = labelEl ? labelEl.textContent.trim() : ('Paso ' + (index + 1));
+                    const opt = document.createElement('option');
+                    opt.value = String(index);
+                    opt.textContent = (index + 1) + ' de ' + stepBtns.length + ' · ' + text;
+                    if (btn.closest('.fi-sc-wizard-header-step')?.classList.contains('fi-active')) {
+                        opt.selected = true;
+                    }
+                    select.appendChild(opt);
+                });
+
+                select.addEventListener('change', function () {
+                    const idx = parseInt(select.value, 10);
+                    const targetBtn = wizard.querySelectorAll('.fi-sc-wizard-header-step-btn')[idx];
+                    if (targetBtn) {
+                        targetBtn.click();
+                    }
+                });
+
+                /* Sincronizar el selector cuando se usa Anterior / Siguiente */
+                const observer = new MutationObserver(function () {
+                    const steps = Array.from(wizard.querySelectorAll('.fi-sc-wizard-header-step'));
+                    const activeIdx = steps.findIndex(function (el) { return el.classList.contains('fi-active'); });
+                    if (activeIdx >= 0 && select.value !== String(activeIdx)) {
+                        select.value = String(activeIdx);
+                    }
+                });
+
+                const header = wizard.querySelector('.fi-sc-wizard-header');
+                if (header) {
+                    observer.observe(header, { attributes: true, subtree: true, attributeFilter: ['class'] });
+                }
+
+                wrap.appendChild(label);
+                wrap.appendChild(select);
+                wizard.insertBefore(wrap, wizard.firstChild);
+            }
+
+            initWizardMobileSelector();
+            document.addEventListener('livewire:navigated', initWizardMobileSelector);
         });
     </script>
 @endif
 
-@if(request()->routeIs('filament.admin.auth.*'))
+@if(request()->routeIs('filament.admin.auth.*') || request()->is('admin/login*'))
     @php
         $loginBannerUrls = [];
         try {
@@ -1123,21 +1225,41 @@ h1, h2, h3,
     @endphp
     @if(count($loginBannerUrls) > 0)
         <style>
-            :root {
-                --filament-backgrounds-image: url("{{ $loginBannerUrls[0] }}") !important;
+            .fi-simple-layout {
+                background-image: url("{{ $loginBannerUrls[0] }}") !important;
+                background-size: cover !important;
+                background-position: center !important;
+                transition: background-image 1s ease-in-out !important;
             }
         </style>
         @if(count($loginBannerUrls) > 1)
             <script>
-                document.addEventListener('DOMContentLoaded', function () {
+                (function () {
                     const urls = @json($loginBannerUrls);
                     let idx = 0;
-                    urls.forEach(function (u) { const img = new Image(); img.src = u; });
-                    setInterval(function () {
-                        idx = (idx + 1) % urls.length;
-                        document.documentElement.style.setProperty('--filament-backgrounds-image', 'url("' + urls[idx] + '")');
-                    }, 6000);
-                });
+
+                    function startLoginSlider() {
+                        const layout = document.querySelector('.fi-simple-layout');
+                        if (!layout || layout.dataset.rccSliderInit) return;
+                        layout.dataset.rccSliderInit = '1';
+
+                        urls.forEach(function (u) { const img = new Image(); img.src = u; });
+
+                        setInterval(function () {
+                            idx = (idx + 1) % urls.length;
+                            const nextUrl = 'url("' + urls[idx] + '")';
+                            layout.style.setProperty('background-image', nextUrl, 'important');
+                            document.documentElement.style.setProperty('--filament-backgrounds-image', nextUrl, 'important');
+                        }, 5000);
+                    }
+
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', startLoginSlider);
+                    } else {
+                        startLoginSlider();
+                    }
+                    document.addEventListener('livewire:navigated', startLoginSlider);
+                })();
             </script>
         @endif
     @endif

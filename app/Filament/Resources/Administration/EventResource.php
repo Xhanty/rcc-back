@@ -246,10 +246,6 @@ class EventResource extends Resource
                                 ])
                                 ->required()
                                 ->default('draft'),
-
-                            Toggle::make('is_featured')
-                                ->label('Destacado (Mostrar en portada)')
-                                ->default(false),
                         ]),
                 ])
                     ->skippable()
@@ -312,11 +308,6 @@ class EventResource extends Resource
                     ->label('Fecha de Inicio')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
-
-                IconColumn::make('is_featured')
-                    ->label('Destacado')
-                    ->boolean()
-                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('event_type_id')
@@ -341,12 +332,6 @@ class EventResource extends Resource
                         'cancelled' => 'Cancelado',
                         'completed' => 'Completado',
                     ]),
-
-                TernaryFilter::make('is_featured')
-                    ->label('Destacado')
-                    ->trueLabel('Solo Destacados')
-                    ->falseLabel('No Destacados')
-                    ->placeholder('Todos'),
 
                 TrashedFilter::make()->native(false),
             ])
