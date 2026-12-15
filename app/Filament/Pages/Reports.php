@@ -18,7 +18,7 @@ class Reports extends Page
 
     protected static ?string $title = 'Reportes';
 
-    protected static ?int $navigationSort = 13;
+    protected static ?int $navigationSort = 14;
 
     protected string $view = 'filament.pages.reports';
 

@@ -29,6 +29,8 @@ class EventResource extends JsonResource
             'guest_instagram' => $this->guest_instagram,
             'guest_instagram_url' => $this->guest_instagram_url,
             'guest_instagram_handle' => $this->guest_instagram_handle,
+            'status' => $this->status,
+            'is_visible_on_web' => (bool) $this->is_visible_on_web,
             'modality' => $this->modality,
             'start_date' => Carbon::parse($this->start_datetime)->format('d/m/Y'),
             'start_time' => Carbon::parse($this->start_datetime)->format('H:i A'),

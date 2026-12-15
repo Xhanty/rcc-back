@@ -59,7 +59,7 @@ class SocialMediaItemResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Administración';
 
-    protected static ?int $navigationSort = 12;
+    protected static ?int $navigationSort = 13;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGlobeAlt;
 

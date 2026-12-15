@@ -18,11 +18,14 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -83,6 +86,11 @@ class EventTypeResource extends Resource
                     ->maxLength(65535)
                     ->placeholder('Breve descripción del tipo de evento...')
                     ->columnSpanFull(),
+
+                Toggle::make('show_on_web')
+                    ->label('Mostrar en la Página Web por defecto')
+                    ->default(true)
+                    ->helperText('Si está desactivado (ej. Reunión de Líderes), los eventos de este tipo serán solo internos y no saldrán en la página web, salvo que actives la excepción en un evento específico.'),
             ])
             ->columns(1);
     }
@@ -115,6 +123,10 @@ class EventTypeResource extends Resource
                     ->searchable()
                     ->toggleable(),
 
+                ToggleColumn::make('show_on_web')
+                    ->label('Visible en Web')
+                    ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('event_types', 'edit') ?? false)),
+
                 TextColumn::make('created_at')
                     ->label('Fecha de Creación')
                     ->dateTime('d/m/Y H:i')
@@ -134,6 +146,11 @@ class EventTypeResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                TernaryFilter::make('show_on_web')
+                    ->label('Visibilidad en la Web')
+                    ->trueLabel('Visibles en la Web')
+                    ->falseLabel('Ocultos / Solo internos'),
+
                 TrashedFilter::make()->native(false),
             ])
             ->recordActions([

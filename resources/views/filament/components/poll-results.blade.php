@@ -54,8 +54,18 @@
                             $percentage = $totalVotes > 0 ? round(($count / $totalVotes) * 100, 1) : 0;
                         @endphp
                         <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem;">
-                                <span style="font-weight: 500;">{{ $option->label }}</span>
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem;">
+                                <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
+                                    @if($option->image_url)
+                                        <img src="{{ $option->image_url }}" alt="{{ $option->label }}" style="width: 2.25rem; height: 2.25rem; border-radius: 9999px; object-fit: cover; border: 1.5px solid rgba(217, 119, 6, 0.5); flex-shrink: 0;" />
+                                    @endif
+                                    <div style="display: flex; flex-direction: column;">
+                                        <span style="font-weight: 600;">{{ $option->label }}</span>
+                                        @if($option->description)
+                                            <span style="font-size: 0.75rem; opacity: 0.7;">{{ $option->description }}</span>
+                                        @endif
+                                    </div>
+                                </div>
                                 <span style="font-weight: 700; white-space: nowrap; color: #f59e0b;">
                                     {{ $count }} {{ $count === 1 ? 'voto' : 'votos' }}
                                     <span style="opacity: 0.7; font-weight: 500;">({{ $percentage }}%)</span>

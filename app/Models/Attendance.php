@@ -35,8 +35,8 @@ class Attendance extends Model
                 throw new \Exception('El evento asociado no existe.');
             }
 
-            if (! in_array($event->status, ['published', 'not_published'])) {
-                throw new \Exception('Solo se puede registrar asistencia a eventos que estén Publicados o No Publicados.');
+            if ($event->status !== 'published') {
+                throw new \Exception('Solo se puede registrar asistencia a eventos que estén en estado Publicado.');
             }
         });
     }

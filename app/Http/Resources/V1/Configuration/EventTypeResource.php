@@ -19,6 +19,7 @@ class EventTypeResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'description' => $this->description,
+            'show_on_web' => (bool) $this->show_on_web,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

@@ -14,15 +14,23 @@ class PollResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $options = $this->whenLoaded('options', function () {
+        $hasOptionImages = false;
+        $options = $this->whenLoaded('options', function () use (&$hasOptionImages) {
             $totalVotes = (int) $this->options->sum('votes_count');
 
-            return $this->options->map(function ($option) use ($totalVotes) {
+            return $this->options->map(function ($option) use ($totalVotes, &$hasOptionImages) {
                 $count = (int) ($option->votes_count ?? 0);
+                $imageUrl = $option->image_url;
+
+                if (filled($imageUrl)) {
+                    $hasOptionImages = true;
+                }
 
                 return [
                     'id' => $option->id,
                     'label' => $option->label,
+                    'description' => $option->description,
+                    'image_url' => $imageUrl,
                     'votes_count' => $count,
                     'percentage' => $totalVotes > 0 ? round(($count / $totalVotes) * 100, 1) : 0,
                 ];
@@ -45,6 +53,7 @@ class PollResource extends JsonResource
             'closing_label' => $this->closing_label,
             'closes_at' => $this->closes_at?->toIso8601String(),
             'requires_registration' => (bool) $this->requires_registration,
+            'has_option_images' => ! $this->requires_registration && $hasOptionImages,
             'total_votes' => $totalVotes,
             'has_voted' => $hasParticipated,
             'voted_option_id' => $votedOptionId !== null ? (int) $votedOptionId : null,

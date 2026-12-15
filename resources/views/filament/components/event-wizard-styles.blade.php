@@ -962,6 +962,7 @@ h1, h2, h3,
             ['key' => 'events', 'label' => 'Eventos', 'url' => url('/admin/administration/events'), 'match' => 'administration/events', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />'],
             ['key' => 'reflections', 'label' => 'Lecturas y Refl.', 'url' => url('/admin/administration/reflections'), 'match' => 'administration/reflections', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z" />'],
             ['key' => 'ministries', 'label' => 'Ministerios', 'url' => url('/admin/administration/ministries'), 'match' => 'administration/ministries', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />'],
+            ['key' => 'seasonal_highlights', 'label' => 'Novedades', 'url' => url('/admin/administration/seasonal-highlights'), 'match' => 'administration/seasonal-highlights', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />'],
             ['key' => 'prayers', 'label' => 'Oraciones', 'url' => url('/admin/administration/prayers'), 'match' => 'administration/prayers', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />'],
             ['key' => 'petitions', 'label' => 'Peticiones', 'url' => url('/admin/administration/petitions'), 'match' => 'administration/petitions', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />'],
             ['key' => 'social_media', 'label' => 'Redes y Medios', 'url' => url('/admin/administration/social-media-items'), 'match' => 'administration/social-media-items', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />'],
@@ -1225,42 +1226,276 @@ h1, h2, h3,
     @endphp
     @if(count($loginBannerUrls) > 0)
         <style>
+            /* ==========================================================================
+               DISEÑO LOGIN RESUCITADOS RCC (SPLIT-SCREEN EN PC + HERO/SHEET EN MÓVIL)
+               - PC (>= 768px): 64% Imagen Panorámica limpia a la izquierda + 36% Panel Login a la derecha
+               - Móvil (< 768px): Hero Panorámico superior + Tarjeta Bottom-Sheet inferior
+               ========================================================================== */
             .fi-simple-layout {
-                background-image: url("{{ $loginBannerUrls[0] }}") !important;
-                background-size: cover !important;
-                background-position: center !important;
-                transition: background-image 1s ease-in-out !important;
+                background-image: none !important;
+                background-color: #F4F7F7 !important;
+                display: flex !important;
+                min-height: 100dvh !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow-x: hidden !important;
+            }
+
+            .dark .fi-simple-layout {
+                background-color: #0E1111 !important;
+            }
+
+            .fi-simple-layout::before,
+            .fi-simple-layout::after,
+            .fi-simple-main::before {
+                display: none !important;
+            }
+
+            .rcc-login-hero {
+                position: relative;
+                overflow: hidden;
+                background-color: #0E1111;
+            }
+
+            .rcc-login-hero-slide {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                object-position: center;
+                opacity: 0;
+                transform: scale(1.04);
+                transition: opacity 0.95s ease-in-out, transform 6.5s ease-out;
+            }
+
+            .rcc-login-hero-slide.is-active {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            .rcc-login-hero-overlay {
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(
+                    180deg,
+                    rgba(14, 17, 17, 0.1) 0%,
+                    rgba(14, 17, 17, 0.15) 55%,
+                    rgba(14, 17, 17, 0.72) 100%
+                );
+                pointer-events: none;
+            }
+
+            .rcc-login-hero-dots {
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                align-items: center;
+                gap: 0.45rem;
+                z-index: 5;
+            }
+
+            .rcc-login-hero-dot {
+                width: 0.5rem;
+                height: 0.5rem;
+                border-radius: 9999px;
+                background: rgba(255, 255, 255, 0.45);
+                border: none;
+                padding: 0;
+                cursor: pointer;
+                transition: all 0.3s ease;
+            }
+
+            .rcc-login-hero-dot.is-active {
+                width: 1.75rem;
+                background: #D97706;
+                box-shadow: 0 0 10px rgba(217, 119, 6, 0.7);
+            }
+
+            /* ESCRITORIO (>= 768px): Pantalla Dividida elegante sin tapar la imagen */
+            @media (min-width: 768px) {
+                .fi-simple-layout {
+                    flex-direction: row !important;
+                    align-items: stretch !important;
+                }
+
+                .rcc-login-hero {
+                    flex: 1 1 auto !important;
+                    min-height: 100dvh !important;
+                }
+
+                .rcc-login-hero-dots {
+                    bottom: 2rem;
+                }
+
+                .fi-simple-main-ctn {
+                    width: 440px !important;
+                    max-width: 42vw !important;
+                    min-width: 360px !important;
+                    flex-shrink: 0 !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    justify-content: center !important;
+                    padding: 2.5rem 2.25rem !important;
+                    margin: 0 !important;
+                    background-color: #FFFFFF !important;
+                    border-left: 1px solid rgba(27, 77, 79, 0.14) !important;
+                    box-shadow: -14px 0 36px rgba(0, 0, 0, 0.18) !important;
+                    z-index: 10 !important;
+                }
+
+                .dark .fi-simple-main-ctn {
+                    background-color: #131717 !important;
+                    border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+                    box-shadow: -16px 0 42px rgba(0, 0, 0, 0.65) !important;
+                }
+
+                .fi-simple-main {
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: transparent !important;
+                    box-shadow: none !important;
+                    border: none !important;
+                    --tw-ring-shadow: none !important;
+                }
+            }
+
+            /* CELULAR (< 768px): Hero Panorámico Superior + Tarjeta Bottom-Sheet */
+            @media (max-width: 767px) {
+                .fi-simple-layout {
+                    flex-direction: column !important;
+                    justify-content: flex-start !important;
+                    align-items: stretch !important;
+                }
+
+                .rcc-login-hero {
+                    width: 100%;
+                    height: 36dvh;
+                    min-height: 220px;
+                    max-height: 310px;
+                    flex-shrink: 0;
+                }
+
+                .rcc-login-hero-dots {
+                    bottom: 2.35rem;
+                }
+
+                .fi-simple-main-ctn {
+                    width: 100% !important;
+                    flex: 1 1 auto !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    margin: -1.75rem 0 0 0 !important;
+                    padding: 0 !important;
+                    z-index: 10 !important;
+                }
+
+                .fi-simple-main {
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    flex: 1 1 auto !important;
+                    margin: 0 !important;
+                    border-radius: 1.75rem 1.75rem 0 0 !important;
+                    padding: 1.65rem 1.35rem 2.25rem !important;
+                    background-color: #FFFFFF !important;
+                    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.28) !important;
+                    border-top: 1px solid rgba(27, 77, 79, 0.14) !important;
+                }
+
+                .dark .fi-simple-main {
+                    background-color: #151A1A !important;
+                    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+                    box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.65) !important;
+                }
+
+                .fi-simple-main::after {
+                    content: '';
+                    position: absolute;
+                    top: 0.65rem;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    width: 2.75rem;
+                    height: 0.28rem;
+                    border-radius: 9999px;
+                    background: rgba(148, 163, 184, 0.35);
+                }
             }
         </style>
-        @if(count($loginBannerUrls) > 1)
-            <script>
-                (function () {
-                    const urls = @json($loginBannerUrls);
-                    let idx = 0;
+        <script>
+            (function () {
+                const urls = @json($loginBannerUrls);
+                let idx = 0;
 
-                    function startLoginSlider() {
-                        const layout = document.querySelector('.fi-simple-layout');
-                        if (!layout || layout.dataset.rccSliderInit) return;
-                        layout.dataset.rccSliderInit = '1';
+                function startLoginExperience() {
+                    const layout = document.querySelector('.fi-simple-layout');
+                    if (!layout || layout.dataset.rccSliderInit) return;
+                    layout.dataset.rccSliderInit = '1';
 
-                        urls.forEach(function (u) { const img = new Image(); img.src = u; });
+                    urls.forEach(function (u) { const img = new Image(); img.src = u; });
 
+                    const hero = document.createElement('div');
+                    hero.className = 'rcc-login-hero';
+
+                    const slides = urls.map(function (u, i) {
+                        const img = document.createElement('img');
+                        img.src = u;
+                        img.alt = 'Resucitados RCC';
+                        img.className = 'rcc-login-hero-slide' + (i === 0 ? ' is-active' : '');
+                        hero.appendChild(img);
+                        return img;
+                    });
+
+                    const overlay = document.createElement('div');
+                    overlay.className = 'rcc-login-hero-overlay';
+                    hero.appendChild(overlay);
+
+                    let dots = [];
+                    if (urls.length > 1) {
+                        const dotsWrap = document.createElement('div');
+                        dotsWrap.className = 'rcc-login-hero-dots';
+                        dots = urls.map(function (_, i) {
+                            const dot = document.createElement('button');
+                            dot.type = 'button';
+                            dot.className = 'rcc-login-hero-dot' + (i === 0 ? ' is-active' : '');
+                            dot.setAttribute('aria-label', 'Banner ' + (i + 1));
+                            dot.addEventListener('click', function () {
+                                goToSlide(i);
+                            });
+                            dotsWrap.appendChild(dot);
+                            return dot;
+                        });
+                        hero.appendChild(dotsWrap);
+                    }
+
+                    layout.insertBefore(hero, layout.firstChild);
+
+                    function goToSlide(nextIdx) {
+                        idx = nextIdx;
+                        slides.forEach(function (s, i) {
+                            s.classList.toggle('is-active', i === idx);
+                        });
+                        dots.forEach(function (d, i) {
+                            d.classList.toggle('is-active', i === idx);
+                        });
+                    }
+
+                    if (urls.length > 1) {
                         setInterval(function () {
-                            idx = (idx + 1) % urls.length;
-                            const nextUrl = 'url("' + urls[idx] + '")';
-                            layout.style.setProperty('background-image', nextUrl, 'important');
-                            document.documentElement.style.setProperty('--filament-backgrounds-image', nextUrl, 'important');
+                            goToSlide((idx + 1) % urls.length);
                         }, 5000);
                     }
+                }
 
-                    if (document.readyState === 'loading') {
-                        document.addEventListener('DOMContentLoaded', startLoginSlider);
-                    } else {
-                        startLoginSlider();
-                    }
-                    document.addEventListener('livewire:navigated', startLoginSlider);
-                })();
-            </script>
-        @endif
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', startLoginExperience);
+                } else {
+                    startLoginExperience();
+                }
+                document.addEventListener('livewire:navigated', startLoginExperience);
+            })();
+        </script>
     @endif
 @endif

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Administration;
 use App\Filament\Concerns\HasModulePermissions;
 use App\Filament\Resources\Administration\EventResource\Pages;
 use App\Models\Event;
+use App\Models\EventType;
 use Illuminate\Support\Facades\Auth;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
@@ -107,6 +108,7 @@ class EventResource extends Resource
                                 ->relationship('eventType', 'name')
                                 ->searchable()
                                 ->preload()
+                                ->live()
                                 ->required()
                                 ->placeholder('Selecciona un tipo de evento'),
 
@@ -236,16 +238,42 @@ class EventResource extends Resource
                                 ->placeholder('Opcional'),
 
                             Select::make('status')
-                                ->label('Estado')
+                                ->label('Estado del Evento (Gestión Interna / Asistencia)')
                                 ->options([
                                     'draft' => 'Borrador',
                                     'published' => 'Publicado',
-                                    'not_published' => 'No Publicado',
                                     'cancelled' => 'Cancelado',
                                     'completed' => 'Completado',
                                 ])
                                 ->required()
-                                ->default('draft'),
+                                ->default('published')
+                                ->helperText('«Publicado» habilita el registro de asistencia. La visibilidad en la página web se controla abajo.'),
+
+                            Select::make('show_on_web_override')
+                                ->label('Visibilidad en la Página Web (Excepción)')
+                                ->options([
+                                    '1' => 'Excepción: Mostrar en la Página Web',
+                                    '0' => 'Excepción: Ocultar de la Página Web',
+                                ])
+                                ->placeholder('Automático (Según el Tipo de Evento)')
+                                ->nullable()
+                                ->formatStateUsing(fn ($state): ?string => $state === null ? null : ((bool) $state ? '1' : '0'))
+                                ->dehydrateStateUsing(fn ($state): ?bool => ($state === null || $state === '') ? null : (bool) $state)
+                                ->helperText(function (Get $get): string {
+                                    $typeId = $get('event_type_id');
+                                    if (! $typeId) {
+                                        return 'Por defecto hereda la visibilidad configurada en su Tipo de Evento.';
+                                    }
+
+                                    $eventType = EventType::find($typeId);
+                                    if (! $eventType) {
+                                        return 'Por defecto hereda la visibilidad configurada en su Tipo de Evento.';
+                                    }
+
+                                    return $eventType->show_on_web
+                                        ? "🌐 Por defecto «{$eventType->name}» SÍ se muestra en la página web. Usa este selector solo si deseas ocultarlo por excepción."
+                                        : "🔒 Por defecto «{$eventType->name}» está OCULTO en la página web. Elige «Excepción: Mostrar en la Página Web» si deseas publicarlo.";
+                                }),
                         ]),
                 ])
                     ->skippable()
@@ -297,12 +325,18 @@ class EventResource extends Resource
                     ->options([
                         'draft' => 'Borrador',
                         'published' => 'Publicado',
-                        'not_published' => 'No Publicado',
                         'cancelled' => 'Cancelado',
                         'completed' => 'Completado',
                     ])
                     ->sortable()
                     ->selectablePlaceholder(false),
+
+                TextColumn::make('is_visible_on_web')
+                    ->label('Página Web')
+                    ->badge()
+                    ->getStateUsing(fn (Event $record): string => $record->is_visible_on_web ? '🌐 Visible' : '🔒 Interno')
+                    ->color(fn (Event $record): string => $record->is_visible_on_web ? 'success' : 'gray')
+                    ->description(fn (Event $record): ?string => $record->show_on_web_override !== null ? 'Por excepción' : null),
 
                 TextColumn::make('start_datetime')
                     ->label('Fecha de Inicio')
@@ -328,7 +362,6 @@ class EventResource extends Resource
                     ->options([
                         'draft' => 'Borrador',
                         'published' => 'Publicado',
-                        'not_published' => 'No Publicado',
                         'cancelled' => 'Cancelado',
                         'completed' => 'Completado',
                     ]),

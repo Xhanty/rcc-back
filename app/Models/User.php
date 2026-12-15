@@ -211,6 +211,15 @@ class User extends Authenticatable implements HasAvatar
                     'delete' => 'Eliminar',
                 ],
             ],
+            'seasonal_highlights' => [
+                'label' => 'Novedades de Temporada',
+                'actions' => [
+                    'view' => 'Ver',
+                    'create' => 'Crear',
+                    'edit' => 'Modificar / Activar',
+                    'delete' => 'Eliminar',
+                ],
+            ],
             'prayers' => [
                 'label' => 'Oraciones y Novenas',
                 'actions' => [

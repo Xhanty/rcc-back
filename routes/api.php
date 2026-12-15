@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Configuration\LiturgyController;
 use App\Http\Controllers\Api\V1\Configuration\MinistryController;
 use App\Http\Controllers\Api\V1\Configuration\PollController;
 use App\Http\Controllers\Api\V1\Configuration\ReflectionController;
+use App\Http\Controllers\Api\V1\Configuration\SeasonalHighlightController;
 use App\Http\Controllers\Api\V1\Configuration\SocialMediaController;
 use App\Http\Controllers\Api\V1\Configuration\TeamMemberController;
 use App\Http\Controllers\Api\V1\ContactController;
@@ -35,6 +36,8 @@ Route::middleware('api.key')->group(function () {
             Route::get('reflections/{slug}', [ReflectionController::class, 'showBySlug']);
             Route::get('readings', [ReflectionController::class, 'index']);
             Route::get('readings/{slug}', [ReflectionController::class, 'showBySlug']);
+            Route::get('seasonal-highlight/today', [SeasonalHighlightController::class, 'today']);
+            Route::post('seasonal-highlight/{seasonalHighlight}/join-challenge', [SeasonalHighlightController::class, 'joinChallenge'])->middleware('throttle:15,1');
         });
 
         Route::get('polls/lookup-assistant', [PollController::class, 'lookupAssistant'])->middleware('throttle:30,1');

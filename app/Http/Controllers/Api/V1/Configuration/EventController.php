@@ -2,23 +2,26 @@
 
 namespace App\Http\Controllers\Api\V1\Configuration;
 
-use Carbon\Carbon;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\V1\Configuration\EventResource;
 use App\Models\Event;
 use App\Traits\ApiResponse;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
-use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Http\Resources\V1\Configuration\EventResource;
 
 class EventController extends Controller
 {
     use ApiResponse;
 
+    /**
+     * Devuelve los próximos 3 eventos públicos para la portada (Home).
+     */
     public function eventsHome(): JsonResponse
     {
         $events = Event::query()
             ->with(['eventType', 'prayers', 'songs'])
-            ->where('is_featured', true)
+            ->visibleOnWeb()
             ->where('status', 'published')
             ->whereDate('start_datetime', '>=', Carbon::today())
             ->orderBy('start_datetime', 'ASC')
@@ -30,10 +33,15 @@ class EventController extends Controller
         );
     }
 
+    /**
+     * Devuelve el detalle de un evento público por slug.
+     */
     public function showBySlug(string $slug): JsonResponse
     {
         $event = Event::query()
             ->with(['eventType', 'prayers', 'songs'])
+            ->visibleOnWeb()
+            ->whereIn('status', ['published', 'completed'])
             ->where('slug', $slug)
             ->first();
 
@@ -46,6 +54,9 @@ class EventController extends Controller
         );
     }
 
+    /**
+     * Filtra los eventos públicos por año y mes (excluye automáticamente tipos ocultos sin excepción).
+     */
     public function filter(Request $request): JsonResponse
     {
         $request->validate([
@@ -65,6 +76,7 @@ class EventController extends Controller
 
         $events = Event::query()
             ->with(['eventType', 'prayers', 'songs'])
+            ->visibleOnWeb()
             ->whereYear('start_datetime', $year)
             ->whereMonth('start_datetime', $month)
             ->whereIn('status', ['published', 'completed'])
@@ -76,9 +88,13 @@ class EventController extends Controller
         );
     }
 
+    /**
+     * Devuelve únicamente los años y meses que contienen al menos un evento público visible en la web.
+     */
     public function getActiveMonths(): JsonResponse
     {
         $rawData = Event::query()
+            ->visibleOnWeb()
             ->selectRaw('YEAR(start_datetime) as year, MONTH(start_datetime) as month')
             ->whereIn('status', ['published', 'completed'])
             ->groupBy('year', 'month')
@@ -89,7 +105,7 @@ class EventController extends Controller
         $grouped = $rawData->groupBy('year')->map(function ($items, $year) {
             return [
                 'year' => (int) $year,
-                'months' => $items->map(fn($item) => (int) $item->month)->values()->toArray(),
+                'months' => $items->map(fn ($item) => (int) $item->month)->values()->toArray(),
             ];
         })->values()->toArray();
 

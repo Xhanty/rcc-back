@@ -17,6 +17,7 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -146,8 +147,8 @@ class PollResource extends Resource
                             ->helperText('Déjalo desactivado para permitir que varias personas conectadas al mismo Wi-Fi puedan votar desde sus propios celulares.'),
                     ]),
 
-                Section::make('Opciones de Respuesta')
-                    ->description('Agrega las opciones entre las que podrán elegir las personas (mínimo 2 opciones).')
+                Section::make('Opciones de Respuesta / Nominados')
+                    ->description('Agrega las opciones o hermanos nominados entre los que podrán votar (mínimo 2). Puedes subir una foto opcional a cada opción para que la comunidad los reconozca.')
                     ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration'))
                     ->schema([
                         Repeater::make('options')
@@ -156,15 +157,33 @@ class PollResource extends Resource
                             ->orderColumn('sort_order')
                             ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration'))
                             ->schema([
-                                TextInput::make('label')
-                                    ->label('Texto de la Opción')
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->placeholder('Ej. Sanación interior y liberación en el Espíritu'),
+                                Grid::make(2)
+                                    ->schema([
+                                        TextInput::make('label')
+                                            ->label('Texto de la Opción / Nombre del Hermano')
+                                            ->required()
+                                            ->maxLength(255)
+                                            ->placeholder('Ej. Juan Pérez o Sanación interior'),
+
+                                        TextInput::make('description')
+                                            ->label('Descripción corta / Subtítulo (Opcional)')
+                                            ->maxLength(300)
+                                            ->placeholder('Ej. Ministerio de Alabanza · Nunca perdona un buñuelo'),
+                                    ]),
+
+                                FileUpload::make('image_path')
+                                    ->label('Foto / Imagen de la Opción (Opcional)')
+                                    ->image()
+                                    ->disk('public')
+                                    ->directory('polls/options')
+                                    ->visibility('public')
+                                    ->maxSize(5120)
+                                    ->helperText('Opcional. Ideal para votaciones por hermanos o actividades donde quieras mostrar una foto en cada tarjeta.')
+                                    ->columnSpanFull(),
                             ])
                             ->defaultItems(2)
                             ->minItems(fn (Get $get): int => $get('requires_registration') ? 0 : 2)
-                            ->addActionLabel('+ Agregar opción')
+                            ->addActionLabel('+ Agregar opción / nominado')
                             ->reorderable()
                             ->collapsible()
                             ->itemLabel(fn (array $state): ?string => $state['label'] ?? 'Nueva opción')

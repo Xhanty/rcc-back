@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Event extends Model
 {
@@ -28,7 +29,8 @@ class Event extends Model
         'live_url',
         'start_datetime',
         'end_datetime',
-        'status', // enum: draft, published, not_published, cancelled, completed
+        'status', // enum: draft, published, cancelled, completed
+        'show_on_web_override', // null = hereda del Tipo de Evento, true = mostrar (excepción), false = ocultar (excepción)
         'is_featured',
     ];
 
@@ -37,8 +39,36 @@ class Event extends Model
         return [
             'start_datetime' => 'datetime',
             'end_datetime' => 'datetime',
+            'show_on_web_override' => 'boolean',
             'is_featured' => 'boolean',
         ];
+    }
+
+    /**
+     * Determina si el evento debe mostrarse en la página web pública
+     * combinando la regla de su Tipo de Evento con una posible excepción individual.
+     */
+    public function getIsVisibleOnWebAttribute(): bool
+    {
+        if ($this->show_on_web_override !== null) {
+            return (bool) $this->show_on_web_override;
+        }
+
+        return (bool) ($this->eventType?->show_on_web ?? true);
+    }
+
+    /**
+     * Filtra únicamente los eventos visibles para la página web pública.
+     */
+    public function scopeVisibleOnWeb(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q): void {
+            $q->where('events.show_on_web_override', true)
+                ->orWhere(function (Builder $sub): void {
+                    $sub->whereNull('events.show_on_web_override')
+                        ->whereHas('eventType', fn (Builder $et) => $et->where('show_on_web', true));
+                });
+        });
     }
 
     // Relación con event_types
