@@ -4,7 +4,9 @@ namespace App\Filament\Resources\Administration;
 
 use App\Filament\Concerns\HasModulePermissions;
 use App\Filament\Resources\Administration\MinistryResource\Pages;
+use App\Models\Assistant;
 use App\Models\Ministry;
+use App\Models\User;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -123,7 +125,7 @@ class MinistryResource extends Resource
                     ]),
 
                 Section::make('Liderazgo y Servidores')
-                    ->description('Selecciona uno o varios líderes y el equipo de servidores entre los usuarios registrados en el panel administrativo.')
+                    ->description('Selecciona uno o varios líderes (usuarios del panel) y busca a los servidores directamente en la lista de Asistentes por nombre.')
                     ->schema([
                         Grid::make(2)
                             ->schema([
@@ -134,47 +136,46 @@ class MinistryResource extends Resource
                                     ->searchable()
                                     ->preload()
                                     ->live()
-                                    ->afterStateUpdated(function (?array $state, Get $get, Set $set): void {
-                                        if (empty($state)) {
-                                            return;
-                                        }
-
-                                        $leaderIds = array_map('strval', $state);
-                                        $servants = (array) ($get('servants') ?? []);
-
-                                        $filteredServants = array_values(array_filter(
-                                            $servants,
-                                            fn ($id): bool => ! in_array((string) $id, $leaderIds, true)
-                                        ));
-
-                                        if (count($filteredServants) !== count($servants)) {
-                                            $set('servants', $filteredServants);
-                                        }
-                                    })
                                     ->prefixIcon(Heroicon::OutlinedUser)
                                     ->placeholder('Selecciona uno o varios líderes')
                                     ->helperText('Puedes asignar uno o más líderes para este ministerio.'),
 
                                 Select::make('servants')
-                                    ->label('Servidores del Ministerio')
+                                    ->label('Servidores del Ministerio (Asistentes)')
                                     ->relationship(
                                         name: 'servants',
                                         titleAttribute: 'name',
                                         modifyQueryUsing: function (Builder $query, Get $get): Builder {
-                                            $leaders = array_filter((array) ($get('leaders') ?? []));
+                                            $leaderIds = array_filter((array) ($get('leaders') ?? []));
 
-                                            return $query->when(
-                                                ! empty($leaders),
-                                                fn (Builder $q): Builder => $q->whereNotIn('users.id', $leaders)
-                                            );
+                                            if (empty($leaderIds)) {
+                                                return $query->orderBy('name');
+                                            }
+
+                                            $leaderEmails = User::query()
+                                                ->whereIn('id', $leaderIds)
+                                                ->whereNotNull('email')
+                                                ->pluck('email')
+                                                ->map(fn (string $e): string => strtolower($e))
+                                                ->all();
+
+                                            return $query
+                                                ->when(! empty($leaderEmails), function (Builder $q) use ($leaderEmails): void {
+                                                    $q->where(function (Builder $sub) use ($leaderEmails): void {
+                                                        $sub->whereNull('assistants.email')
+                                                            ->orWhereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(assistants.email)'), $leaderEmails);
+                                                    });
+                                                })
+                                                ->orderBy('name');
                                         }
                                     )
+                                    ->getOptionLabelFromRecordUsing(fn (Assistant $record): string => filled($record->document) ? "{$record->name} ({$record->document})" : $record->name)
                                     ->multiple()
-                                    ->searchable()
-                                    ->preload()
+                                    ->searchable(['name', 'document'])
+                                    ->searchPrompt('Escribe el nombre o documento del asistente...')
                                     ->prefixIcon(Heroicon::OutlinedUsers)
-                                    ->placeholder('Selecciona los servidores')
-                                    ->helperText('Miembros de Resucitados que apoyan y sirven en este ministerio.'),
+                                    ->placeholder('Busca y selecciona asistentes por nombre')
+                                    ->helperText('Toma los integrantes directamente de Asistentes (no necesitan tener cuenta de usuario).'),
                             ]),
                     ]),
 

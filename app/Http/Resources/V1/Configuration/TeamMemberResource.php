@@ -53,7 +53,7 @@ class TeamMemberResource extends JsonResource
                 'id' => $m->id,
                 'title' => $m->title,
                 'role' => 'leader',
-            ])->concat($this->user->servedMinistries->map(fn ($m) => [
+            ])->concat(($this->user->assistant?->servedMinistries ?? collect())->map(fn ($m) => [
                 'id' => $m->id,
                 'title' => $m->title,
                 'role' => 'servant',

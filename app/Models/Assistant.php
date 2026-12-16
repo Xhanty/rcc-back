@@ -42,4 +42,10 @@ class Assistant extends Model
     {
         return $this->belongsToMany(Event::class, 'attendances');
     }
+
+    // Ministerios donde este asistente participa como servidor
+    public function servedMinistries()
+    {
+        return $this->belongsToMany(Ministry::class, 'ministry_assistant')->withTimestamps();
+    }
 }

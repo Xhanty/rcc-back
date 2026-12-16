@@ -72,11 +72,11 @@ class Ministry extends Model
     }
 
     /**
-     * Servidores que acompañan y apoyan el ministerio (usuarios del panel administrativo).
+     * Servidores que acompañan y apoyan el ministerio (asistentes registrados de la comunidad).
      */
     public function servants(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'ministry_user')->withTimestamps();
+        return $this->belongsToMany(Assistant::class, 'ministry_assistant')->withTimestamps();
     }
 
     public function scopeActive(Builder $query): Builder

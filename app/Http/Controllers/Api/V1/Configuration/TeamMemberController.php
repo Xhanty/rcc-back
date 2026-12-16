@@ -19,7 +19,7 @@ class TeamMemberController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = TeamMember::query()
-            ->with(['user.ledMinistries', 'user.servedMinistries'])
+            ->with(['user.ledMinistries', 'user.assistant.servedMinistries'])
             ->active()
             ->orderBy('sort_order')
             ->orderBy('id');

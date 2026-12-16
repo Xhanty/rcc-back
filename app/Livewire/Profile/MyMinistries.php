@@ -40,9 +40,9 @@ class MyMinistries extends MyProfileComponent
             ->orderBy('sort_order')
             ->get();
 
-        $served = $user->servedMinistries()
-            ->orderBy('sort_order')
-            ->get();
+        $served = $user->assistant
+            ? $user->assistant->servedMinistries()->orderBy('sort_order')->get()
+            : collect();
 
         $combined = new Collection();
 
