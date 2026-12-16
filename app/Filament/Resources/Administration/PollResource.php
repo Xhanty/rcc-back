@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Administration;
 
 use App\Filament\Concerns\HasModulePermissions;
 use App\Filament\Resources\Administration\PollResource\Pages;
+use App\Filament\Resources\Administration\PollResource\RelationManagers\QuestionsRelationManager;
 use App\Models\Poll;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -69,14 +70,8 @@ class PollResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Resultados e Inscritos')
-                    ->description('Resultados por categoría o personas inscritas en tiempo real.')
-                    ->visibleOn('edit')
-                    ->schema([
-                        View::make('filament.components.poll-results'),
-                    ]),
-
                 Section::make('Configuración General')
+                    ->collapsible()
                     ->schema([
                         Toggle::make('requires_registration')
                             ->label('Habilitar como Inscripción / Registro con Documento (Retiros o Actividades)')
@@ -158,6 +153,7 @@ class PollResource extends Resource
                 Section::make('Banner de la Encuesta (Opcional)')
                     ->description('Sube una imagen de portada si deseas destacar visualmente esta encuesta o campaña (ej. banner de LOS MÁS 2026). Si no subes ninguna, se mostrará sin banner.')
                     ->collapsible()
+                    ->collapsed(fn (string $operation): bool => $operation === 'edit')
                     ->schema([
                         FileUpload::make('banner_image_path')
                             ->label('Imagen de Banner (Opcional)')
@@ -168,75 +164,6 @@ class PollResource extends Resource
                             ->maxSize(5120)
                             ->nullable()
                             ->helperText('Formato recomendado horizontal (JPG, PNG o WebP, máx. 5 MB).')
-                            ->columnSpanFull(),
-                    ]),
-
-                Section::make('Preguntas / Categorías y Nominados')
-                    ->description('Agrega una pregunta (para encuestas rápidas) o varias categorías dentro de esta misma encuesta (ej. El más comelón, El más alto, El más puntual...), cada una con sus opciones o hermanos nominados con foto.')
-                    ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration'))
-                    ->schema([
-                        Repeater::make('questions')
-                            ->label('Preguntas / Categorías')
-                            ->relationship('questions')
-                            ->orderColumn('sort_order')
-                            ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration'))
-                            ->schema([
-                                Grid::make(2)
-                                    ->schema([
-                                        TextInput::make('question')
-                                            ->label('Pregunta o Categoría')
-                                            ->required()
-                                            ->maxLength(500)
-                                            ->placeholder('Ej. ¿Quién es el más comelón de la comunidad?'),
-
-                                        TextInput::make('description')
-                                            ->label('Subtítulo de la Categoría (Opcional)')
-                                            ->maxLength(400)
-                                            ->placeholder('Ej. Para ese hermano que siempre repite plato con alegría'),
-                                    ]),
-
-                                Repeater::make('options')
-                                    ->label('Opciones / Nominados de esta Categoría')
-                                    ->relationship('options')
-                                    ->orderColumn('sort_order')
-                                    ->schema([
-                                        Grid::make(2)
-                                            ->schema([
-                                                TextInput::make('label')
-                                                    ->label('Opción / Nombre del Hermano')
-                                                    ->required()
-                                                    ->maxLength(255)
-                                                    ->placeholder('Ej. Juan Pérez'),
-
-                                                TextInput::make('description')
-                                                    ->label('Frase corta / Ministerio (Opcional)')
-                                                    ->maxLength(300)
-                                                    ->placeholder('Ej. Nunca perdona un buñuelo'),
-                                            ]),
-
-                                        FileUpload::make('image_path')
-                                            ->label('Foto / Imagen (Opcional)')
-                                            ->image()
-                                            ->disk('public')
-                                            ->directory('polls/options')
-                                            ->visibility('public')
-                                            ->maxSize(5120)
-                                            ->columnSpanFull(),
-                                    ])
-                                    ->defaultItems(2)
-                                    ->minItems(2)
-                                    ->addActionLabel('+ Agregar nominado / opción')
-                                    ->reorderable()
-                                    ->collapsible()
-                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? 'Nuevo nominado / opción')
-                                    ->columnSpanFull(),
-                            ])
-                            ->defaultItems(1)
-                            ->minItems(fn (Get $get): int => $get('requires_registration') ? 0 : 1)
-                            ->addActionLabel('+ Agregar otra categoría / pregunta')
-                            ->reorderable()
-                            ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['question'] ?? 'Nueva categoría / pregunta')
                             ->columnSpanFull(),
                     ]),
             ])
@@ -358,7 +285,9 @@ class PollResource extends Resource
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            QuestionsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

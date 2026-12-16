@@ -13,6 +13,7 @@ class CreatePoll extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('index');
+        // Llevar directo a la edición para ir agregando categorías una por una sin perder progreso
+        return $this->getResource()::getUrl('edit', ['record' => $this->getRecord()]);
     }
 }
