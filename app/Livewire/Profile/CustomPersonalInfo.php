@@ -16,6 +16,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Jeffgreco13\FilamentBreezy\Livewire\PersonalInfo;
 
 class CustomPersonalInfo extends PersonalInfo
@@ -193,11 +194,15 @@ class CustomPersonalInfo extends PersonalInfo
     {
         $state = $this->form->getState();
         $assistant = $this->assistantId ? Assistant::find($this->assistantId) : null;
+        $oldAvatar = $this->user->avatar_url;
+        $newAvatar = array_key_exists('avatar_url', $state)
+            ? (filled($state['avatar_url']) ? $state['avatar_url'] : null)
+            : $oldAvatar;
 
-        DB::transaction(function () use ($state, $assistant): void {
+        DB::transaction(function () use ($state, $assistant, $newAvatar): void {
             $this->user->update([
                 'name' => $state['name'],
-                'avatar_url' => $state['avatar_url'] ?? $this->user->avatar_url,
+                'avatar_url' => $newAvatar,
                 'occupation' => TeamMember::normalizeOccupation($state['occupation'] ?? null),
                 'joined_since' => TeamMember::extractYear($state['joined_since'] ?? null),
                 'testimony' => TeamMember::normalizeTestimony($state['testimony'] ?? null),
@@ -213,6 +218,16 @@ class CustomPersonalInfo extends PersonalInfo
                 ]);
             }
         });
+
+        if (
+            filled($oldAvatar)
+            && $oldAvatar !== $newAvatar
+            && ! str_starts_with($oldAvatar, 'http://')
+            && ! str_starts_with($oldAvatar, 'https://')
+            && Storage::disk('public')->exists($oldAvatar)
+        ) {
+            Storage::disk('public')->delete($oldAvatar);
+        }
 
         $this->user->refresh();
         $assistant?->refresh();
