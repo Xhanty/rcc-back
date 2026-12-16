@@ -12,6 +12,7 @@ class PollVote extends Model
 
     protected $fillable = [
         'poll_id',
+        'poll_question_id',
         'poll_option_id',
         'assistant_id',
         'document',
@@ -41,6 +42,11 @@ class PollVote extends Model
     public function poll(): BelongsTo
     {
         return $this->belongsTo(Poll::class);
+    }
+
+    public function question(): BelongsTo
+    {
+        return $this->belongsTo(PollQuestion::class, 'poll_question_id');
     }
 
     public function option(): BelongsTo

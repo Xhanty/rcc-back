@@ -14,6 +14,7 @@ class PollOption extends Model
 
     protected $fillable = [
         'poll_id',
+        'poll_question_id',
         'label',
         'description',
         'image_path',
@@ -23,13 +24,31 @@ class PollOption extends Model
     protected function casts(): array
     {
         return [
+            'poll_id' => 'integer',
+            'poll_question_id' => 'integer',
             'sort_order' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (PollOption $option): void {
+            if (! $option->poll_id && $option->poll_question_id) {
+                $option->poll_id = PollQuestion::query()
+                    ->whereKey($option->poll_question_id)
+                    ->value('poll_id');
+            }
+        });
     }
 
     public function poll(): BelongsTo
     {
         return $this->belongsTo(Poll::class);
+    }
+
+    public function question(): BelongsTo
+    {
+        return $this->belongsTo(PollQuestion::class, 'poll_question_id');
     }
 
     public function votes(): HasMany

@@ -19,6 +19,7 @@ use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -69,7 +70,7 @@ class PollResource extends Resource
         return $schema
             ->components([
                 Section::make('Resultados e Inscritos')
-                    ->description('Resultados o personas inscritas en tiempo real.')
+                    ->description('Resultados por categoría o personas inscritas en tiempo real.')
                     ->visibleOn('edit')
                     ->schema([
                         View::make('filament.components.poll-results'),
@@ -81,32 +82,39 @@ class PollResource extends Resource
                             ->label('Habilitar como Inscripción / Registro con Documento (Retiros o Actividades)')
                             ->default(false)
                             ->live()
-                            ->helperText('Al activarlo se ocultan las opciones de votación múltiple y la restricción por IP: la persona se inscribe ingresando su Documento de Identidad, carga/actualiza sus datos de Asistente y acepta Términos y Condiciones (Habeas Data).'),
+                            ->helperText('Al activarlo se ocultan las preguntas/opciones de votación: la persona se inscribe ingresando su Documento de Identidad, actualiza sus datos de Asistente y acepta Términos y Condiciones (Habeas Data).'),
 
                         Grid::make(2)
                             ->schema([
                                 TextInput::make('tag')
-                                    ->label('Categoría / Etiqueta (Opcional)')
+                                    ->label('Categoría / Etiqueta Superior (Opcional)')
                                     ->maxLength(100)
-                                    ->placeholder('Ej. FORMACIÓN & RETIROS, VIDA COMUNITARIA'),
+                                    ->placeholder('Ej. 🏆 RECONOCIMIENTOS LOS MÁS 2026 o FORMACIÓN & RETIROS'),
 
                                 TextInput::make('closing_label')
-                                    ->label('Texto de Cierre / Estado (Opcional)')
+                                    ->label('Texto de Cierre / Premiación (Opcional)')
                                     ->maxLength(150)
                                     ->placeholder(fn (Get $get): string => $get('requires_registration')
                                         ? 'Ej. Cupos disponibles hasta el Viernes'
-                                        : 'Ej. Cierra el Domingo 11:00 AM'),
+                                        : 'Ej. 🎉 Premiación: Domingo 20 de diciembre en San Jerónimo'),
                             ]),
 
                         TextInput::make('question')
                             ->label(fn (Get $get): string => $get('requires_registration')
                                 ? 'Título o Invitación de la Actividad / Retiro'
-                                : 'Pregunta de la Encuesta')
+                                : 'Título Principal de la Encuesta / Campaña')
                             ->required()
                             ->maxLength(500)
                             ->placeholder(fn (Get $get): string => $get('requires_registration')
-                                ? 'Ej. ¿Vas a asistir al próximo Retiro Espiritual? Regístrate aquí con tu documento'
-                                : 'Ej. ¿Qué tema te gustaría profundizar en el próximo retiro comunitario?')
+                                ? 'Ej. ¿Vas a asistir al próximo Retiro Espiritual? Regístrate aquí'
+                                : 'Ej. 🏆 ¡Llegaron LOS MÁS 2026! o ¿Qué tema te gustaría en el próximo retiro?')
+                            ->columnSpanFull(),
+
+                        Textarea::make('description')
+                            ->label('Descripción / Mensaje Introductorio (Opcional)')
+                            ->rows(4)
+                            ->maxLength(2000)
+                            ->placeholder('Ej. Una celebración para reconocer, exaltar y aplaudir esos talentos, virtudes y ocurrencias que hacen única a nuestra familia Resucitados...')
                             ->columnSpanFull(),
 
                         Grid::make(3)
@@ -148,7 +156,7 @@ class PollResource extends Resource
                     ]),
 
                 Section::make('Banner de la Encuesta (Opcional)')
-                    ->description('Sube una imagen de portada si deseas destacar visualmente esta encuesta o actividad. Si no subes ninguna, se mostrará sin banner.')
+                    ->description('Sube una imagen de portada si deseas destacar visualmente esta encuesta o campaña (ej. banner de LOS MÁS 2026). Si no subes ninguna, se mostrará sin banner.')
                     ->collapsible()
                     ->schema([
                         FileUpload::make('banner_image_path')
@@ -163,46 +171,72 @@ class PollResource extends Resource
                             ->columnSpanFull(),
                     ]),
 
-                Section::make('Opciones de Respuesta / Nominados')
-                    ->description('Agrega las opciones o hermanos nominados entre los que podrán votar (mínimo 2). Puedes subir una foto opcional a cada opción para que la comunidad los reconozca.')
+                Section::make('Preguntas / Categorías y Nominados')
+                    ->description('Agrega una pregunta (para encuestas rápidas) o varias categorías dentro de esta misma encuesta (ej. El más comelón, El más alto, El más puntual...), cada una con sus opciones o hermanos nominados con foto.')
                     ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration'))
                     ->schema([
-                        Repeater::make('options')
-                            ->label('Opciones')
-                            ->relationship('options')
+                        Repeater::make('questions')
+                            ->label('Preguntas / Categorías')
+                            ->relationship('questions')
                             ->orderColumn('sort_order')
                             ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration'))
                             ->schema([
                                 Grid::make(2)
                                     ->schema([
-                                        TextInput::make('label')
-                                            ->label('Texto de la Opción / Nombre del Hermano')
+                                        TextInput::make('question')
+                                            ->label('Pregunta o Categoría')
                                             ->required()
-                                            ->maxLength(255)
-                                            ->placeholder('Ej. Juan Pérez o Sanación interior'),
+                                            ->maxLength(500)
+                                            ->placeholder('Ej. ¿Quién es el más comelón de la comunidad?'),
 
                                         TextInput::make('description')
-                                            ->label('Descripción corta / Subtítulo (Opcional)')
-                                            ->maxLength(300)
-                                            ->placeholder('Ej. Ministerio de Alabanza · Nunca perdona un buñuelo'),
+                                            ->label('Subtítulo de la Categoría (Opcional)')
+                                            ->maxLength(400)
+                                            ->placeholder('Ej. Para ese hermano que siempre repite plato con alegría'),
                                     ]),
 
-                                FileUpload::make('image_path')
-                                    ->label('Foto / Imagen de la Opción (Opcional)')
-                                    ->image()
-                                    ->disk('public')
-                                    ->directory('polls/options')
-                                    ->visibility('public')
-                                    ->maxSize(5120)
-                                    ->helperText('Opcional. Ideal para votaciones por hermanos o actividades donde quieras mostrar una foto en cada tarjeta.')
+                                Repeater::make('options')
+                                    ->label('Opciones / Nominados de esta Categoría')
+                                    ->relationship('options')
+                                    ->orderColumn('sort_order')
+                                    ->schema([
+                                        Grid::make(2)
+                                            ->schema([
+                                                TextInput::make('label')
+                                                    ->label('Opción / Nombre del Hermano')
+                                                    ->required()
+                                                    ->maxLength(255)
+                                                    ->placeholder('Ej. Juan Pérez'),
+
+                                                TextInput::make('description')
+                                                    ->label('Frase corta / Ministerio (Opcional)')
+                                                    ->maxLength(300)
+                                                    ->placeholder('Ej. Nunca perdona un buñuelo'),
+                                            ]),
+
+                                        FileUpload::make('image_path')
+                                            ->label('Foto / Imagen (Opcional)')
+                                            ->image()
+                                            ->disk('public')
+                                            ->directory('polls/options')
+                                            ->visibility('public')
+                                            ->maxSize(5120)
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->defaultItems(2)
+                                    ->minItems(2)
+                                    ->addActionLabel('+ Agregar nominado / opción')
+                                    ->reorderable()
+                                    ->collapsible()
+                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? 'Nuevo nominado / opción')
                                     ->columnSpanFull(),
                             ])
-                            ->defaultItems(2)
-                            ->minItems(fn (Get $get): int => $get('requires_registration') ? 0 : 2)
-                            ->addActionLabel('+ Agregar opción / nominado')
+                            ->defaultItems(1)
+                            ->minItems(fn (Get $get): int => $get('requires_registration') ? 0 : 1)
+                            ->addActionLabel('+ Agregar otra categoría / pregunta')
                             ->reorderable()
                             ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['label'] ?? 'Nueva opción')
+                            ->itemLabel(fn (array $state): ?string => $state['question'] ?? 'Nueva categoría / pregunta')
                             ->columnSpanFull(),
                     ]),
             ])
@@ -215,13 +249,13 @@ class PollResource extends Resource
             ->defaultSort('sort_order', 'asc')
             ->reorderable(fn (): ?string => (Auth::user()?->hasPermission('polls', 'edit') ?? false) ? 'sort_order' : null)
             ->striped()
-            ->searchPlaceholder('Buscar por pregunta o etiqueta...')
+            ->searchPlaceholder('Buscar por título o etiqueta...')
             ->emptyStateHeading('No hay encuestas ni inscripciones registradas')
-            ->emptyStateDescription('Crea una encuesta comunitaria o un formulario de inscripción a actividades.')
+            ->emptyStateDescription('Crea una encuesta comunitaria, una votación de categorías o un formulario de inscripción.')
             ->emptyStateIcon(Heroicon::OutlinedChartPie)
             ->columns([
                 TextColumn::make('question')
-                    ->label('Pregunta / Actividad')
+                    ->label('Encuesta / Actividad')
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
@@ -231,7 +265,15 @@ class PollResource extends Resource
                 TextColumn::make('requires_registration')
                     ->label('Tipo')
                     ->badge()
-                    ->formatStateUsing(fn (bool $state): string => $state ? '📝 Inscripción (Documento)' : '📊 Votación Rápida')
+                    ->formatStateUsing(function (bool $state, Poll $record): string {
+                        if ($state) {
+                            return '📝 Inscripción (Documento)';
+                        }
+
+                        $qCount = (int) ($record->questions_count ?? $record->questions()->count());
+
+                        return $qCount > 1 ? "🏆 Multi-Categoría ({$qCount})" : '📊 Votación Rápida';
+                    })
                     ->color(fn (bool $state): string => $state ? 'warning' : 'info')
                     ->alignCenter(),
 
@@ -283,7 +325,7 @@ class PollResource extends Resource
                     ->label(fn (Poll $record): string => $record->requires_registration ? 'Ver inscritos' : 'Ver conteo')
                     ->icon(Heroicon::OutlinedChartBar)
                     ->color('warning')
-                    ->modalHeading(fn (Poll $record): string => $record->requires_registration ? 'Personas Inscritas' : 'Conteo de Votos')
+                    ->modalHeading(fn (Poll $record): string => $record->requires_registration ? 'Personas Inscritas' : 'Conteo de Votos por Categoría')
                     ->modalWidth('4xl')
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Cerrar')
@@ -308,6 +350,7 @@ class PollResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->withCount('questions')
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

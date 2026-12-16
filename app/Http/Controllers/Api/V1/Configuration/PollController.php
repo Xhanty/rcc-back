@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\Configuration\PollResource;
 use App\Models\Assistant;
 use App\Models\Poll;
+use App\Models\PollOption;
 use App\Models\PollVote;
 use App\Traits\ApiResponse;
 use Illuminate\Database\QueryException;
@@ -19,16 +20,16 @@ class PollController extends Controller
     use ApiResponse;
 
     /**
-     * Lista las encuestas activas y abiertas con sus opciones y conteo.
-     * Si el frontend envía X-VOTER-TOKEN (o ?voter_token=...) y/o X-VOTER-FINGERPRINT,
-     * indica en cada encuesta si la persona ya votó y por qué opción.
+     * Lista las encuestas activas y abiertas con sus categorías/preguntas, opciones y conteo.
      */
     public function index(Request $request): JsonResponse
     {
         $polls = Poll::query()
             ->open()
             ->withCount('votes')
-            ->with(['options' => fn ($query) => $query->withCount('votes')->orderBy('sort_order')])
+            ->with([
+                'questions' => fn ($q) => $q->with(['options' => fn ($oq) => $oq->withCount('votes')->orderBy('sort_order')])->orderBy('sort_order'),
+            ])
             ->orderBy('sort_order', 'ASC')
             ->orderBy('created_at', 'DESC')
             ->get();
@@ -57,12 +58,20 @@ class PollController extends Controller
                     }
                 })
                 ->get()
-                ->keyBy('poll_id');
+                ->groupBy('poll_id');
 
             foreach ($polls as $poll) {
-                $vote = $existingVotes->get($poll->id);
-                $poll->setAttribute('user_voted_option_id', $vote?->poll_option_id);
-                $poll->setAttribute('user_has_participated', $vote !== null);
+                $pollVotes = $existingVotes->get($poll->id, collect());
+                $byQuestion = [];
+                foreach ($pollVotes as $v) {
+                    if ($v->poll_question_id && $v->poll_option_id) {
+                        $byQuestion[$v->poll_question_id] = (int) $v->poll_option_id;
+                    }
+                }
+                $firstVote = $pollVotes->first();
+                $poll->setAttribute('user_voted_options_by_question', $byQuestion);
+                $poll->setAttribute('user_voted_option_id', $firstVote?->poll_option_id);
+                $poll->setAttribute('user_has_participated', $pollVotes->isNotEmpty());
             }
         }
 
@@ -73,7 +82,6 @@ class PollController extends Controller
 
     /**
      * Busca un asistente por número de documento para prellenar sus datos en encuestas de inscripción (retiros/actividades).
-     * Endpoint: GET /api/v1/polls/lookup-assistant?document=123456&poll_id=1
      */
     public function lookupAssistant(Request $request): JsonResponse
     {
@@ -131,9 +139,7 @@ class PollController extends Controller
     }
 
     /**
-     * Registra un voto o inscripción en una encuesta activa.
-     * Si la encuesta tiene `requires_registration = true` (o si se envía `document`),
-     * valida el documento, crea/actualiza la ficha en `assistants` y guarda la prueba de autorización (Ley 1581).
+     * Registra uno o varios votos (por pregunta/categoría individual con `option_id` o en lote con `option_ids: [...]`).
      */
     public function vote(Request $request, Poll $poll): JsonResponse
     {
@@ -145,9 +151,16 @@ class PollController extends Controller
             return $this->errorResponse('Esta encuesta ya se encuentra cerrada o inactiva.', 422);
         }
 
+        $isBatch = is_array($request->input('option_ids')) && count($request->input('option_ids')) > 0;
+
         $validated = $request->validate([
-            'option_id' => [
+            'option_id' => $isBatch ? ['nullable', 'integer'] : [
                 'required',
+                'integer',
+                Rule::exists('poll_options', 'id')->where('poll_id', $poll->id),
+            ],
+            'option_ids' => $isBatch ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
+            'option_ids.*' => [
                 'integer',
                 Rule::exists('poll_options', 'id')->where('poll_id', $poll->id),
             ],
@@ -156,57 +169,107 @@ class PollController extends Controller
         ], [
             'option_id.required' => 'Debes seleccionar una opción para votar.',
             'option_id.exists' => 'La opción seleccionada no pertenece a esta encuesta.',
+            'option_ids.*.exists' => 'Una de las opciones seleccionadas no pertenece a esta encuesta.',
             'voter_token.required' => 'No se pudo identificar el dispositivo para registrar tu voto.',
         ]);
+
+        $optionIds = $isBatch
+            ? array_values(array_unique(array_map('intval', $validated['option_ids'])))
+            : [(int) $validated['option_id']];
+
+        $options = PollOption::query()
+            ->where('poll_id', $poll->id)
+            ->whereIn('id', $optionIds)
+            ->get();
 
         $voterToken = trim($validated['voter_token']);
         $fingerprintHash = $this->hashValue($validated['fingerprint'] ?? $request->header('X-VOTER-FINGERPRINT'));
         $ipHash = $this->hashValue($request->ip());
 
-        $alreadyVoted = PollVote::query()
-            ->where('poll_id', $poll->id)
-            ->where(function ($query) use ($poll, $voterToken, $fingerprintHash, $ipHash): void {
-                $query->where('voter_token', $voterToken);
+        $createdCount = 0;
 
+        foreach ($options as $option) {
+            $questionId = $option->poll_question_id;
+
+            $alreadyVotedQuestion = PollVote::query()
+                ->where('poll_id', $poll->id)
+                ->when($questionId, fn ($q) => $q->where('poll_question_id', $questionId))
+                ->where(function ($query) use ($poll, $voterToken, $fingerprintHash, $ipHash): void {
+                    $query->where('voter_token', $voterToken);
+
+                    if ($fingerprintHash) {
+                        $query->orWhere('fingerprint_hash', $fingerprintHash);
+                    }
+
+                    if ($poll->restrict_by_ip && $ipHash) {
+                        $query->orWhere('ip_hash', $ipHash);
+                    }
+                })
+                ->exists();
+
+            if ($alreadyVotedQuestion) {
+                if (! $isBatch) {
+                    return $this->errorResponse('Ya registraste tu voto en esta categoría.', 409);
+                }
+                continue;
+            }
+
+            try {
+                PollVote::create([
+                    'poll_id' => $poll->id,
+                    'poll_question_id' => $questionId,
+                    'poll_option_id' => $option->id,
+                    'voter_token' => $voterToken,
+                    'fingerprint_hash' => $fingerprintHash,
+                    'ip_hash' => $ipHash,
+                ]);
+                $createdCount++;
+            } catch (QueryException) {
+                if (! $isBatch) {
+                    return $this->errorResponse('Ya registraste tu voto en esta categoría.', 409);
+                }
+            }
+        }
+
+        if ($createdCount === 0) {
+            return $this->errorResponse('Ya habías registrado tu voto en estas categorías.', 409);
+        }
+
+        $poll->loadCount('votes');
+        $poll->load([
+            'questions' => fn ($q) => $q->with(['options' => fn ($oq) => $oq->withCount('votes')->orderBy('sort_order')])->orderBy('sort_order'),
+        ]);
+
+        $userVotes = PollVote::query()
+            ->where('poll_id', $poll->id)
+            ->where(function ($query) use ($voterToken, $fingerprintHash): void {
+                $query->where('voter_token', $voterToken);
                 if ($fingerprintHash) {
                     $query->orWhere('fingerprint_hash', $fingerprintHash);
                 }
-
-                if ($poll->restrict_by_ip && $ipHash) {
-                    $query->orWhere('ip_hash', $ipHash);
-                }
             })
-            ->exists();
+            ->get();
 
-        if ($alreadyVoted) {
-            return $this->errorResponse('Ya registraste tu voto en esta encuesta.', 409);
+        $byQuestion = [];
+        foreach ($userVotes as $v) {
+            if ($v->poll_question_id && $v->poll_option_id) {
+                $byQuestion[$v->poll_question_id] = (int) $v->poll_option_id;
+            }
         }
 
-        try {
-            $vote = PollVote::create([
-                'poll_id' => $poll->id,
-                'poll_option_id' => $validated['option_id'],
-                'voter_token' => $voterToken,
-                'fingerprint_hash' => $fingerprintHash,
-                'ip_hash' => $ipHash,
-            ]);
-        } catch (QueryException) {
-            return $this->errorResponse('Ya registraste tu voto en esta encuesta.', 409);
-        }
-
-        $poll->load(['options' => fn ($query) => $query->withCount('votes')->orderBy('sort_order')]);
-        $poll->setAttribute('user_voted_option_id', $vote->poll_option_id);
+        $poll->setAttribute('user_voted_options_by_question', $byQuestion);
+        $poll->setAttribute('user_voted_option_id', $options->first()?->id);
+        $poll->setAttribute('user_has_participated', true);
 
         return $this->successResponse(
             PollResource::make($poll),
-            'Tu voto ha sido registrado exitosamente.',
+            $createdCount > 1 ? 'Tus votos han sido registrados exitosamente.' : 'Tu voto ha sido registrado exitosamente.',
             201
         );
     }
 
     /**
-     * Inscripción / voto con Documento de Identidad + actualización de datos de Asistente + Habeas Data (Ley 1581).
-     * Endpoint: POST /api/v1/polls/{poll}/register (también invocado por POST /api/v1/polls/{poll}/vote si requires_registration = true).
+     * Inscripción / registro con Documento de Identidad + actualización de datos de Asistente + Habeas Data (Ley 1581).
      */
     public function register(Request $request, Poll $poll): JsonResponse
     {
@@ -254,7 +317,6 @@ class PollController extends Controller
             ->where('document', $document)
             ->first();
 
-        // Validar que este documento no se haya registrado ya en esta misma encuesta
         $alreadyRegistered = PollVote::query()
             ->where('poll_id', $poll->id)
             ->where(function ($query) use ($document, $assistant): void {
@@ -269,7 +331,6 @@ class PollController extends Controller
             return $this->errorResponse('Ya existe un registro con este número de documento en esta encuesta/actividad.', 409);
         }
 
-        // Validar que el correo no pertenezca a otro asistente con un documento distinto
         $emailTakenByOther = Assistant::withTrashed()
             ->whereRaw('LOWER(email) = ?', [$email])
             ->when($assistant, fn ($q) => $q->where('id', '!=', $assistant->id))
@@ -339,6 +400,7 @@ class PollController extends Controller
 
                 return PollVote::create([
                     'poll_id' => $poll->id,
+                    'poll_question_id' => null,
                     'poll_option_id' => $validated['option_id'] ?? null,
                     'assistant_id' => $assistant->id,
                     'document' => $document,
@@ -361,7 +423,9 @@ class PollController extends Controller
         }
 
         $poll->loadCount('votes');
-        $poll->load(['options' => fn ($query) => $query->withCount('votes')->orderBy('sort_order')]);
+        $poll->load([
+            'questions' => fn ($q) => $q->with(['options' => fn ($oq) => $oq->withCount('votes')->orderBy('sort_order')])->orderBy('sort_order'),
+        ]);
         $poll->setAttribute('user_voted_option_id', $vote->poll_option_id);
         $poll->setAttribute('user_has_participated', true);
 

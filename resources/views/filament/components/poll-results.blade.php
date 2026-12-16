@@ -5,12 +5,11 @@
     if ($poll) {
         $poll->loadCount('votes');
         $poll->loadMissing([
+            'questions' => fn ($q) => $q->with(['options' => fn ($oq) => $oq->withCount('votes')->orderBy('sort_order')])->orderBy('sort_order'),
             'options' => fn ($q) => $q->withCount('votes')->orderBy('sort_order'),
             'votes' => fn ($q) => $q->with('option')->whereNotNull('document')->latest(),
         ]);
-        $totalVotes = $poll->requires_registration
-            ? (int) $poll->votes_count
-            : (int) $poll->options->sum('votes_count');
+        $totalVotes = (int) $poll->votes_count;
         $registeredVotes = $poll->votes->whereNotNull('document');
     } else {
         $totalVotes = 0;
@@ -42,38 +41,61 @@
         </div>
 
         @if(! $poll->requires_registration)
-            @if($poll->options->isEmpty())
+            @if($poll->questions->isEmpty())
                 <p style="font-size: 0.875rem; opacity: 0.7; text-align: center; padding: 1rem 0;">
-                    Esta encuesta aún no tiene opciones configuradas.
+                    Esta encuesta aún no tiene categorías ni opciones configuradas.
                 </p>
             @else
-                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                    @foreach($poll->options as $option)
+                <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                    @foreach($poll->questions as $qIndex => $qItem)
                         @php
-                            $count = (int) $option->votes_count;
-                            $percentage = $totalVotes > 0 ? round(($count / $totalVotes) * 100, 1) : 0;
+                            $qTotalVotes = (int) $qItem->options->sum('votes_count');
+                            $maxVotes = (int) ($qItem->options->max('votes_count') ?? 0);
                         @endphp
-                        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem;">
-                                <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
-                                    @if($option->image_url)
-                                        <img src="{{ $option->image_url }}" alt="{{ $option->label }}" style="width: 2.25rem; height: 2.25rem; border-radius: 9999px; object-fit: cover; border: 1.5px solid rgba(217, 119, 6, 0.5); flex-shrink: 0;" />
-                                    @endif
-                                    <div style="display: flex; flex-direction: column;">
-                                        <span style="font-weight: 600;">{{ $option->label }}</span>
-                                        @if($option->description)
-                                            <span style="font-size: 0.75rem; opacity: 0.7;">{{ $option->description }}</span>
-                                        @endif
-                                    </div>
+                        <div style="padding: 0.95rem 1rem; border-radius: 0.85rem; border: 1px solid rgba(156, 163, 175, 0.2); background: rgba(156, 163, 175, 0.04); display: flex; flex-direction: column; gap: 0.75rem;">
+                            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; border-bottom: 1px dashed rgba(156, 163, 175, 0.2); padding-bottom: 0.5rem;">
+                                <div>
+                                    <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #D97706;">
+                                        Categoría {{ $qIndex + 1 }}
+                                    </span>
+                                    <div style="font-weight: 700; font-size: 0.92rem;">{{ $qItem->question }}</div>
                                 </div>
-                                <span style="font-weight: 700; white-space: nowrap; color: #f59e0b;">
-                                    {{ $count }} {{ $count === 1 ? 'voto' : 'votos' }}
-                                    <span style="opacity: 0.7; font-weight: 500;">({{ $percentage }}%)</span>
+                                <span style="font-size: 0.75rem; font-weight: 700; opacity: 0.75; white-space: nowrap;">
+                                    {{ $qTotalVotes }} {{ $qTotalVotes === 1 ? 'voto' : 'votos' }}
                                 </span>
                             </div>
-                            <div style="width: 100%; height: 0.55rem; border-radius: 9999px; background: rgba(156, 163, 175, 0.2); overflow: hidden;">
-                                <div style="width: {{ $percentage }}%; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #f59e0b, #d97706); transition: width 0.3s ease;"></div>
-                            </div>
+
+                            @foreach($qItem->options as $option)
+                                @php
+                                    $count = (int) $option->votes_count;
+                                    $percentage = $qTotalVotes > 0 ? round(($count / $qTotalVotes) * 100, 1) : 0;
+                                    $isLeading = $maxVotes > 0 && $count === $maxVotes;
+                                @endphp
+                                <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem;">
+                                        <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
+                                            @if($option->image_url)
+                                                <img src="{{ $option->image_url }}" alt="{{ $option->label }}" style="width: 2.25rem; height: 2.25rem; border-radius: 9999px; object-fit: cover; border: 1.5px solid {{ $isLeading ? '#10b981' : 'rgba(217, 119, 6, 0.45)' }}; flex-shrink: 0;" />
+                                            @endif
+                                            <div style="display: flex; flex-direction: column;">
+                                                <span style="font-weight: 600;">
+                                                    @if($isLeading) 🏆 @endif {{ $option->label }}
+                                                </span>
+                                                @if($option->description)
+                                                    <span style="font-size: 0.75rem; opacity: 0.7;">{{ $option->description }}</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <span style="font-weight: 700; white-space: nowrap; color: {{ $isLeading ? '#10b981' : '#f59e0b' }};">
+                                            {{ $count }} {{ $count === 1 ? 'voto' : 'votos' }}
+                                            <span style="opacity: 0.7; font-weight: 500;">({{ $percentage }}%)</span>
+                                        </span>
+                                    </div>
+                                    <div style="width: 100%; height: 0.55rem; border-radius: 9999px; background: rgba(156, 163, 175, 0.2); overflow: hidden;">
+                                        <div style="width: {{ $percentage }}%; height: 100%; border-radius: 9999px; background: {{ $isLeading ? 'linear-gradient(90deg, #10b981, #059669)' : 'linear-gradient(90deg, #f59e0b, #d97706)' }}; transition: width 0.3s ease;"></div>
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
                     @endforeach
                 </div>

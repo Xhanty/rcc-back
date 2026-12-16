@@ -16,6 +16,7 @@ class Poll extends Model
     protected $fillable = [
         'tag',
         'question',
+        'description',
         'banner_image_path',
         'closing_label',
         'closes_at',
@@ -34,6 +35,11 @@ class Poll extends Model
             'sort_order' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(PollQuestion::class)->orderBy('sort_order');
     }
 
     public function options(): HasMany
