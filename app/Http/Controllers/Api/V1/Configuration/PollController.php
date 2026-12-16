@@ -25,7 +25,7 @@ class PollController extends Controller
     public function index(Request $request): JsonResponse
     {
         $polls = Poll::query()
-            ->open()
+            ->visibleOnWeb()
             ->withCount('votes')
             ->with([
                 'questions' => fn ($q) => $q->with(['options' => fn ($oq) => $oq->withCount('votes')->orderBy('sort_order')])->orderBy('sort_order'),

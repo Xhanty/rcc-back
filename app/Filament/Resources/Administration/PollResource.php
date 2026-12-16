@@ -137,11 +137,18 @@ class PollResource extends Resource
                                     ]),
 
                                 Toggle::make('is_active')
-                                    ->label('Activa')
+                                    ->label('Activa (Abierta para votar)')
                                     ->default(true)
+                                    ->live()
                                     ->inline(false)
-                                    ->helperText('Solo las activas se muestran en la página web.'),
+                                    ->helperText('Cuando la desactives, podrás activar «Publicar Resultados» para anunciar los ganadores.'),
                             ]),
+
+                        Toggle::make('show_results')
+                            ->label('🏆 Publicar Resultados en la Web (Anuncio de Ganadores)')
+                            ->default(false)
+                            ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration') && ! (bool) $get('is_active'))
+                            ->helperText('Muestra esta encuesta en el Frontend en modo anuncio con los ganadores y porcentajes finales (sin permitir más votos).'),
 
                         Toggle::make('restrict_by_ip')
                             ->label('Restricción estricta: 1 voto por dirección IP')
@@ -227,6 +234,13 @@ class PollResource extends Resource
                 ToggleColumn::make('is_active')
                     ->label('Activa')
                     ->disabled(fn (): bool => ! (Auth::user()?->hasPermission('polls', 'edit') ?? false)),
+
+                ToggleColumn::make('show_results')
+                    ->label('Publicar Resultados')
+                    ->disabled(fn (Poll $record): bool => $record->is_active || $record->requires_registration || ! (Auth::user()?->hasPermission('polls', 'edit') ?? false))
+                    ->tooltip(fn (Poll $record): ?string => $record->is_active
+                        ? 'Desactiva primero la encuesta para poder publicar los resultados.'
+                        : ($record->requires_registration ? 'Solo aplica para encuestas de votación.' : 'Publica los ganadores en la web como anuncio.')),
 
                 TextColumn::make('sort_order')
                     ->label('Orden')

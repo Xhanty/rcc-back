@@ -24,6 +24,7 @@ class Poll extends Model
         'requires_registration',
         'sort_order',
         'is_active',
+        'show_results',
     ];
 
     protected function casts(): array
@@ -34,7 +35,18 @@ class Poll extends Model
             'requires_registration' => 'boolean',
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'show_results' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Poll $poll): void {
+            // Solo se pueden publicar resultados cuando la encuesta ya no está activa y no es de inscripción
+            if ($poll->is_active || $poll->requires_registration) {
+                $poll->show_results = false;
+            }
+        });
     }
 
     public function questions(): HasMany
@@ -91,5 +103,27 @@ class Poll extends Model
                 $q->whereNull('closes_at')
                     ->orWhere('closes_at', '>', now());
             });
+    }
+
+    /**
+     * Encuestas visibles en el Frontend: abiertas para votar/inscribirse O cerradas con resultados publicados.
+     */
+    public function scopeVisibleOnWeb(Builder $query): Builder
+    {
+        return $query->where(function (Builder $outer): void {
+            $outer
+                ->where(function (Builder $open): void {
+                    $open->where('is_active', true)
+                        ->where(function (Builder $q): void {
+                            $q->whereNull('closes_at')
+                                ->orWhere('closes_at', '>', now());
+                        });
+                })
+                ->orWhere(function (Builder $results): void {
+                    $results->where('is_active', false)
+                        ->where('show_results', true)
+                        ->where('requires_registration', false);
+                });
+        });
     }
 }
