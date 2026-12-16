@@ -147,6 +147,22 @@ class PollResource extends Resource
                             ->helperText('Déjalo desactivado para permitir que varias personas conectadas al mismo Wi-Fi puedan votar desde sus propios celulares.'),
                     ]),
 
+                Section::make('Banner de la Encuesta (Opcional)')
+                    ->description('Sube una imagen de portada si deseas destacar visualmente esta encuesta o actividad. Si no subes ninguna, se mostrará sin banner.')
+                    ->collapsible()
+                    ->schema([
+                        FileUpload::make('banner_image_path')
+                            ->label('Imagen de Banner (Opcional)')
+                            ->image()
+                            ->disk('public')
+                            ->directory('polls/banners')
+                            ->visibility('public')
+                            ->maxSize(5120)
+                            ->nullable()
+                            ->helperText('Formato recomendado horizontal (JPG, PNG o WebP, máx. 5 MB).')
+                            ->columnSpanFull(),
+                    ]),
+
                 Section::make('Opciones de Respuesta / Nominados')
                     ->description('Agrega las opciones o hermanos nominados entre los que podrán votar (mínimo 2). Puedes subir una foto opcional a cada opción para que la comunidad los reconozca.')
                     ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration'))

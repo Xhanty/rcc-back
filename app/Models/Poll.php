@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Poll extends Model
 {
@@ -15,6 +16,7 @@ class Poll extends Model
     protected $fillable = [
         'tag',
         'question',
+        'banner_image_path',
         'closing_label',
         'closes_at',
         'restrict_by_ip',
@@ -42,6 +44,19 @@ class Poll extends Model
     public function votes(): HasMany
     {
         return $this->hasMany(PollVote::class);
+    }
+
+    public function getBannerImageUrlAttribute(): ?string
+    {
+        if (blank($this->banner_image_path)) {
+            return null;
+        }
+
+        if (str_starts_with($this->banner_image_path, 'http://') || str_starts_with($this->banner_image_path, 'https://')) {
+            return $this->banner_image_path;
+        }
+
+        return url(Storage::disk('public')->url($this->banner_image_path));
     }
 
     public function isOpen(): bool

@@ -50,6 +50,7 @@ class PollResource extends JsonResource
             'id' => $this->id,
             'tag' => $this->tag,
             'question' => $this->question,
+            'banner_image_url' => $this->banner_image_url,
             'closing_label' => $this->closing_label,
             'closes_at' => $this->closes_at?->toIso8601String(),
             'requires_registration' => (bool) $this->requires_registration,
