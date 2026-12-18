@@ -35,28 +35,13 @@ class PollController extends Controller
             ->get();
 
         $voterToken = $this->extractVoterToken($request);
-        $fingerprintHash = $this->hashValue($request->header('X-VOTER-FINGERPRINT') ?? $request->query('fingerprint'));
-        $ipHash = $this->hashValue($request->ip());
 
-        if ($polls->isNotEmpty() && ($voterToken || $fingerprintHash || $ipHash)) {
+        if ($polls->isNotEmpty() && $voterToken) {
             $pollIds = $polls->pluck('id')->all();
 
             $existingVotes = PollVote::query()
                 ->whereIn('poll_id', $pollIds)
-                ->where(function ($query) use ($voterToken, $fingerprintHash, $ipHash): void {
-                    if ($voterToken) {
-                        $query->orWhere('voter_token', $voterToken);
-                    }
-                    if ($fingerprintHash) {
-                        $query->orWhere('fingerprint_hash', $fingerprintHash);
-                    }
-                    if ($ipHash) {
-                        $query->orWhere(function ($q) use ($ipHash): void {
-                            $q->where('ip_hash', $ipHash)
-                                ->whereHas('poll', fn ($p) => $p->where('restrict_by_ip', true));
-                        });
-                    }
-                })
+                ->where('voter_token', $voterToken)
                 ->get()
                 ->groupBy('poll_id');
 
@@ -194,17 +179,7 @@ class PollController extends Controller
             $alreadyVotedQuestion = PollVote::query()
                 ->where('poll_id', $poll->id)
                 ->when($questionId, fn ($q) => $q->where('poll_question_id', $questionId))
-                ->where(function ($query) use ($poll, $voterToken, $fingerprintHash, $ipHash): void {
-                    $query->where('voter_token', $voterToken);
-
-                    if ($fingerprintHash) {
-                        $query->orWhere('fingerprint_hash', $fingerprintHash);
-                    }
-
-                    if ($poll->restrict_by_ip && $ipHash) {
-                        $query->orWhere('ip_hash', $ipHash);
-                    }
-                })
+                ->where('voter_token', $voterToken)
                 ->exists();
 
             if ($alreadyVotedQuestion) {
@@ -242,12 +217,7 @@ class PollController extends Controller
 
         $userVotes = PollVote::query()
             ->where('poll_id', $poll->id)
-            ->where(function ($query) use ($voterToken, $fingerprintHash): void {
-                $query->where('voter_token', $voterToken);
-                if ($fingerprintHash) {
-                    $query->orWhere('fingerprint_hash', $fingerprintHash);
-                }
-            })
+            ->where('voter_token', $voterToken)
             ->get();
 
         $byQuestion = [];

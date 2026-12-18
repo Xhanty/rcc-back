@@ -149,12 +149,6 @@ class PollResource extends Resource
                             ->default(false)
                             ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration') && ! (bool) $get('is_active'))
                             ->helperText('Muestra esta encuesta en el Frontend en modo anuncio con los ganadores y porcentajes finales (sin permitir más votos).'),
-
-                        Toggle::make('restrict_by_ip')
-                            ->label('Restricción estricta: 1 voto por dirección IP')
-                            ->default(false)
-                            ->visible(fn (Get $get): bool => ! (bool) $get('requires_registration'))
-                            ->helperText('Déjalo desactivado para permitir que varias personas conectadas al mismo Wi-Fi puedan votar desde sus propios celulares.'),
                     ]),
 
                 Section::make('Banner de la Encuesta (Opcional)')

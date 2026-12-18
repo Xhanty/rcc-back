@@ -84,8 +84,12 @@ class PollResource extends JsonResource
             ? (int) ($this->votes_count ?? 0)
             : (int) collect($questionsPayload)->sum('total_votes');
 
-        $votedOptionId = $this->resource->getAttribute('user_voted_option_id')
-            ?? ($firstQuestion['voted_option_id'] ?? null);
+        $isMultiQuestion = ! $this->requires_registration && $questionsCount > 1;
+
+        $votedOptionId = $isMultiQuestion
+            ? null
+            : ($this->resource->getAttribute('user_voted_option_id')
+                ?? ($firstQuestion['voted_option_id'] ?? null));
 
         $hasParticipated = $this->requires_registration
             ? ((bool) $this->resource->getAttribute('user_has_participated') || $votedOptionId !== null)
@@ -103,7 +107,7 @@ class PollResource extends JsonResource
             'show_results' => $isResultsMode,
             'mode' => $this->requires_registration ? 'registration' : ($isResultsMode ? 'results' : 'voting'),
             'requires_registration' => (bool) $this->requires_registration,
-            'is_multi_question' => ! $this->requires_registration && $questionsCount > 1,
+            'is_multi_question' => $isMultiQuestion,
             'questions_count' => $this->requires_registration ? 0 : $questionsCount,
             'has_option_images' => ! $this->requires_registration && $anyQuestionHasImages,
             'total_votes' => $totalVotes,
