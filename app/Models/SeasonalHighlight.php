@@ -19,6 +19,22 @@ class SeasonalHighlight extends Model
     public const THEME_RED = 'red';
     public const THEME_TEAL = 'teal';
     public const THEME_BLUE = 'blue';
+    public const THEME_EMERALD = 'emerald';
+    public const THEME_ROSE = 'rose';
+    public const THEME_INDIGO = 'indigo';
+    public const THEME_ORANGE = 'orange';
+
+    public const THEME_COLOR_HEX = [
+        self::THEME_GOLD => '#D97706',
+        self::THEME_PURPLE => '#9333EA',
+        self::THEME_RED => '#DC2626',
+        self::THEME_TEAL => '#1B4D4F',
+        self::THEME_BLUE => '#2563EB',
+        self::THEME_EMERALD => '#10B981',
+        self::THEME_ROSE => '#EC4899',
+        self::THEME_INDIGO => '#6366F1',
+        self::THEME_ORANGE => '#EA580C',
+    ];
 
     public const EFFECT_GOLDEN_DAWN = 'golden_dawn';
     public const EFFECT_DARK_SKY = 'dark_sky';
@@ -79,11 +95,36 @@ class SeasonalHighlight extends Model
     {
         return [
             self::THEME_GOLD => 'Dorado (Navidad / Pascua)',
-            self::THEME_PURPLE => 'Morado (Adviento / Cuaresma)',
+            self::THEME_PURPLE => 'Morado / Nequi (Adviento / Cuaresma / Comunidad)',
             self::THEME_RED => 'Rojo (Pentecostés / Viernes Santo)',
-            self::THEME_TEAL => 'Teal / Verde (Tiempo Ordinario)',
-            self::THEME_BLUE => 'Azul (Fiestas Marianas)',
+            self::THEME_TEAL => 'Verde Petróleo (Tiempo Ordinario)',
+            self::THEME_BLUE => 'Azul Mariano (Fiestas Marianas)',
+            self::THEME_EMERALD => 'Esmeralda (Esperanza / Solidaridad)',
+            self::THEME_ROSE => 'Coral / Fucsia Suave (Gaudete / Infantil)',
+            self::THEME_INDIGO => 'Índigo (Vigilia / Adoración)',
+            self::THEME_ORANGE => 'Naranja Cálido (Juventud / Integración)',
         ];
+    }
+
+    /**
+     * Opciones HTML con muestra visual del color para el selector de Filament.
+     *
+     * @return array<string, string>
+     */
+    public static function themeColorHtmlOptions(): array
+    {
+        $options = [];
+
+        foreach (self::themeColorOptions() as $key => $label) {
+            $hex = self::THEME_COLOR_HEX[$key] ?? '#D97706';
+            $safeLabel = e($label);
+            $options[$key] = '<span style="display:inline-flex;align-items:center;gap:0.5rem;">'
+                . '<span style="width:0.9rem;height:0.9rem;border-radius:9999px;background:' . $hex . ';border:1px solid rgba(255,255,255,0.35);box-shadow:0 0 0 1px rgba(0,0,0,0.18);flex-shrink:0;"></span>'
+                . '<span>' . $safeLabel . '</span>'
+                . '</span>';
+        }
+
+        return $options;
     }
 
     /**

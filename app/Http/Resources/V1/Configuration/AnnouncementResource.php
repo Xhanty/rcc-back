@@ -23,7 +23,9 @@ class AnnouncementResource extends JsonResource
             'cta_label' => $this->cta_label,
             'cta_url' => $this->cta_url,
             'open_in_new_tab' => (bool) $this->open_in_new_tab,
-            'display_style' => $this->display_style,
+            'display_style' => in_array($this->display_style, ['floating_card', 'modal_popup'], true)
+                ? $this->display_style
+                : 'floating_card',
             'accent_color' => $this->accent_color,
             'starts_at' => $this->starts_at?->toIso8601String(),
             'ends_at' => $this->ends_at?->toIso8601String(),

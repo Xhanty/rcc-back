@@ -5,8 +5,12 @@ namespace App\Providers;
 use App\Livewire\Profile\CustomPersonalInfo;
 use App\Livewire\Profile\MyMinistries;
 use App\Livewire\Profile\MyPermissions;
+use App\Services\ImageOptimizationService;
+use Filament\Forms\Components\BaseFileUpload;
+use Filament\Forms\Components\FileUpload;
 use Filament\Tables\Table;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +36,12 @@ class AppServiceProvider extends ServiceProvider
 
         Table::configureUsing(function (Table $table): void {
             $table->stackedOnMobile();
+        });
+
+        FileUpload::configureUsing(function (FileUpload $component): void {
+            $component->saveUploadedFileUsing(static function (BaseFileUpload $component, TemporaryUploadedFile $file): ?string {
+                return app(ImageOptimizationService::class)->storeOptimizedOrDefault($component, $file);
+            });
         });
     }
 }

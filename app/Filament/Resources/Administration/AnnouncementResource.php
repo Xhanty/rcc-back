@@ -136,7 +136,8 @@ class AnnouncementResource extends Resource
 
                                 Select::make('accent_color')
                                     ->label('Color de Acento')
-                                    ->options(Announcement::ACCENT_COLORS)
+                                    ->options(Announcement::accentColorHtmlOptions())
+                                    ->allowHtml()
                                     ->default('amber')
                                     ->required()
                                     ->native(false),
@@ -204,14 +205,12 @@ class AnnouncementResource extends Resource
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'floating_card' => 'Flotante',
                         'modal_popup' => 'Popup',
-                        'top_bar' => 'Barra Superior',
-                        default => $state,
+                        default => 'Flotante',
                     })
                     ->color(fn (string $state): string => match ($state) {
                         'floating_card' => 'warning',
                         'modal_popup' => 'info',
-                        'top_bar' => 'primary',
-                        default => 'gray',
+                        default => 'warning',
                     })
                     ->alignCenter(),
 

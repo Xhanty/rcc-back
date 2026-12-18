@@ -15,15 +15,52 @@ class Announcement extends Model
     public const DISPLAY_STYLES = [
         'floating_card' => 'Tarjeta / Botón Flotante (Recomendado)',
         'modal_popup' => 'Ventana Emergente (Popup)',
-        'top_bar' => 'Barra Superior Fija',
     ];
 
     public const ACCENT_COLORS = [
         'amber' => 'Ámbar / Dorado (Campañas y Destacados)',
         'teal' => 'Verde Petróleo (Institucional)',
         'emerald' => 'Esmeralda (Solidaridad / Esperanza)',
+        'purple' => 'Morado / Nequi (Pagos / Comunidad)',
+        'fuchsia' => 'Coral / Fucsia Suave (Campañas Infantiles)',
         'rose' => 'Terracota / Rosa (Urgente / Especial)',
+        'blue' => 'Azul Real (Formación / Avisos)',
+        'indigo' => 'Índigo (Retiros / Vigilia)',
+        'orange' => 'Naranja Cálido (Integraciones / Eventos)',
     ];
+
+    public const ACCENT_COLOR_HEX = [
+        'amber' => '#D97706',
+        'teal' => '#1B4D4F',
+        'emerald' => '#10B981',
+        'purple' => '#9333EA',
+        'fuchsia' => '#EC4899',
+        'rose' => '#E11D48',
+        'blue' => '#2563EB',
+        'indigo' => '#6366F1',
+        'orange' => '#EA580C',
+    ];
+
+    /**
+     * Opciones HTML con muestra visual del color para el selector de Filament.
+     *
+     * @return array<string, string>
+     */
+    public static function accentColorHtmlOptions(): array
+    {
+        $options = [];
+
+        foreach (self::ACCENT_COLORS as $key => $label) {
+            $hex = self::ACCENT_COLOR_HEX[$key] ?? '#D97706';
+            $safeLabel = e($label);
+            $options[$key] = '<span style="display:inline-flex;align-items:center;gap:0.5rem;">'
+                . '<span style="width:0.9rem;height:0.9rem;border-radius:9999px;background:' . $hex . ';border:1px solid rgba(255,255,255,0.35);box-shadow:0 0 0 1px rgba(0,0,0,0.18);flex-shrink:0;"></span>'
+                . '<span>' . $safeLabel . '</span>'
+                . '</span>';
+        }
+
+        return $options;
+    }
 
     protected $fillable = [
         'title',

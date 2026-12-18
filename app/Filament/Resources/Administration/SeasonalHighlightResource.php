@@ -114,8 +114,10 @@ class SeasonalHighlightResource extends Resource
                                     ->placeholder('Ej. NAVIDAD, ADVIENTO, SEMANA SANTA'),
 
                                 Select::make('theme_color')
-                                    ->label('Color Litúrgico')
-                                    ->options(SeasonalHighlight::themeColorOptions())
+                                    ->label('Color de Tema / Litúrgico')
+                                    ->options(SeasonalHighlight::themeColorHtmlOptions())
+                                    ->allowHtml()
+                                    ->native(false)
                                     ->required()
                                     ->default(SeasonalHighlight::THEME_GOLD),
 
@@ -391,21 +393,25 @@ class SeasonalHighlightResource extends Resource
                     ->description(fn (SeasonalHighlight $record): ?string => $record->badge_label ?: Str::limit($record->ribbon_text, 55)),
 
                 TextColumn::make('theme_color')
-                    ->label('Color Litúrgico')
+                    ->label('Color')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         SeasonalHighlight::THEME_GOLD => 'Dorado',
                         SeasonalHighlight::THEME_PURPLE => 'Morado',
                         SeasonalHighlight::THEME_RED => 'Rojo',
-                        SeasonalHighlight::THEME_TEAL => 'Teal',
+                        SeasonalHighlight::THEME_TEAL => 'Verde Petróleo',
                         SeasonalHighlight::THEME_BLUE => 'Azul',
+                        SeasonalHighlight::THEME_EMERALD => 'Esmeralda',
+                        SeasonalHighlight::THEME_ROSE => 'Coral / Fucsia',
+                        SeasonalHighlight::THEME_INDIGO => 'Índigo',
+                        SeasonalHighlight::THEME_ORANGE => 'Naranja',
                         default => ucfirst($state),
                     })
                     ->color(fn (string $state): string => match ($state) {
-                        SeasonalHighlight::THEME_GOLD => 'warning',
-                        SeasonalHighlight::THEME_PURPLE => 'primary',
-                        SeasonalHighlight::THEME_RED => 'danger',
-                        SeasonalHighlight::THEME_TEAL => 'success',
+                        SeasonalHighlight::THEME_GOLD, SeasonalHighlight::THEME_ORANGE => 'warning',
+                        SeasonalHighlight::THEME_PURPLE, SeasonalHighlight::THEME_INDIGO => 'primary',
+                        SeasonalHighlight::THEME_RED, SeasonalHighlight::THEME_ROSE => 'danger',
+                        SeasonalHighlight::THEME_TEAL, SeasonalHighlight::THEME_EMERALD => 'success',
                         SeasonalHighlight::THEME_BLUE => 'info',
                         default => 'gray',
                     }),
