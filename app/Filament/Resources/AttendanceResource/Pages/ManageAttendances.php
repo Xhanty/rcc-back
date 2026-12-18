@@ -26,6 +26,7 @@ class ManageAttendances extends Page implements HasTable
     // State properties
     public ?int $selectedEventId = null;
     public ?Event $selectedEvent = null;
+    public string $activeTab = 'register';
     
     public string $searchDocument = '';
     public ?Assistant $searchedAssistant = null;
@@ -53,6 +54,7 @@ class ManageAttendances extends Page implements HasTable
         if ($event && in_array($event->status, ['published', 'not_published'])) {
             $this->selectedEventId = $eventId;
             $this->selectedEvent = $event;
+            $this->activeTab = 'register';
             $this->resetSearch();
             $this->resetTable();
         } else {
@@ -67,8 +69,27 @@ class ManageAttendances extends Page implements HasTable
     {
         $this->selectedEventId = null;
         $this->selectedEvent = null;
+        $this->activeTab = 'register';
         $this->resetSearch();
         $this->resetTable();
+    }
+
+    public function setActiveTab(string $tab): void
+    {
+        if (in_array($tab, ['register', 'list'], true)) {
+            $this->activeTab = $tab;
+        }
+    }
+
+    public function getRegisteredCount(): int
+    {
+        if (! $this->selectedEventId) {
+            return 0;
+        }
+
+        return Attendance::query()
+            ->where('event_id', $this->selectedEventId)
+            ->count();
     }
 
     public function updatedSearchDocument($value): void
@@ -300,7 +321,8 @@ class ManageAttendances extends Page implements HasTable
                     ->color('gray')
                     ->action(fn () => null),
             ])
-            ->emptyStateHeading('No hay asistentes registrados para este evento')
-            ->emptyStateDescription('Digita la cédula de un asistente arriba para comenzar el registro de asistencia.');
+            ->searchPlaceholder('Buscar entre los ya registrados...')
+            ->emptyStateHeading('Aún no hay asistentes registrados')
+            ->emptyStateDescription('Cambia a la pestaña «Registrar» para tomar asistencia por cédula o nombre.');
     }
 }
