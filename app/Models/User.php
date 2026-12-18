@@ -124,6 +124,15 @@ class User extends Authenticatable implements HasAvatar
     public static function modulePermissionSchema(): array
     {
         return [
+            'announcements' => [
+                'label' => 'Anuncios',
+                'actions' => [
+                    'view' => 'Ver',
+                    'create' => 'Crear',
+                    'edit' => 'Modificar / Activar / Ordenar',
+                    'delete' => 'Eliminar',
+                ],
+            ],
             'attendance' => [
                 'label' => 'Asistencia (Registro Rápido)',
                 'actions' => [
