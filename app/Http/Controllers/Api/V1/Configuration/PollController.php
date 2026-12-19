@@ -35,13 +35,21 @@ class PollController extends Controller
             ->get();
 
         $voterToken = $this->extractVoterToken($request);
+        $ipHash = $this->hashValue($request->ip());
+        $fingerprintHash = $this->hashValue($request->header('X-VOTER-FINGERPRINT') ?? $request->query('fingerprint'));
+        $hardwareFingerprintHash = $this->hashValue($request->header('X-DEVICE-FINGERPRINT') ?? $request->query('hardware_fingerprint'));
 
-        if ($polls->isNotEmpty() && $voterToken) {
+        $hasVoterCriteria = $voterToken !== null
+            || ($ipHash !== null && ($hardwareFingerprintHash !== null || $fingerprintHash !== null));
+
+        if ($polls->isNotEmpty() && $hasVoterCriteria) {
             $pollIds = $polls->pluck('id')->all();
 
             $existingVotes = PollVote::query()
                 ->whereIn('poll_id', $pollIds)
-                ->where('voter_token', $voterToken)
+                ->where(function ($query) use ($voterToken, $ipHash, $hardwareFingerprintHash, $fingerprintHash): void {
+                    $this->applyVoterIdentityScope($query, $voterToken, $ipHash, $hardwareFingerprintHash, $fingerprintHash);
+                })
                 ->get()
                 ->groupBy('poll_id');
 
@@ -151,6 +159,7 @@ class PollController extends Controller
             ],
             'voter_token' => ['required', 'string', 'min:16', 'max:100'],
             'fingerprint' => ['nullable', 'string', 'max:255'],
+            'hardware_fingerprint' => ['nullable', 'string', 'max:255'],
         ], [
             'option_id.required' => 'Debes seleccionar una opción para votar.',
             'option_id.exists' => 'La opción seleccionada no pertenece a esta encuesta.',
@@ -169,6 +178,7 @@ class PollController extends Controller
 
         $voterToken = trim($validated['voter_token']);
         $fingerprintHash = $this->hashValue($validated['fingerprint'] ?? $request->header('X-VOTER-FINGERPRINT'));
+        $hardwareFingerprintHash = $this->hashValue($validated['hardware_fingerprint'] ?? $request->header('X-DEVICE-FINGERPRINT'));
         $ipHash = $this->hashValue($request->ip());
 
         $createdCount = 0;
@@ -179,7 +189,9 @@ class PollController extends Controller
             $alreadyVotedQuestion = PollVote::query()
                 ->where('poll_id', $poll->id)
                 ->when($questionId, fn ($q) => $q->where('poll_question_id', $questionId))
-                ->where('voter_token', $voterToken)
+                ->where(function ($query) use ($voterToken, $ipHash, $hardwareFingerprintHash, $fingerprintHash): void {
+                    $this->applyVoterIdentityScope($query, $voterToken, $ipHash, $hardwareFingerprintHash, $fingerprintHash);
+                })
                 ->exists();
 
             if ($alreadyVotedQuestion) {
@@ -196,6 +208,7 @@ class PollController extends Controller
                     'poll_option_id' => $option->id,
                     'voter_token' => $voterToken,
                     'fingerprint_hash' => $fingerprintHash,
+                    'hardware_fingerprint' => $hardwareFingerprintHash,
                     'ip_hash' => $ipHash,
                 ]);
                 $createdCount++;
@@ -217,7 +230,9 @@ class PollController extends Controller
 
         $userVotes = PollVote::query()
             ->where('poll_id', $poll->id)
-            ->where('voter_token', $voterToken)
+            ->where(function ($query) use ($voterToken, $ipHash, $hardwareFingerprintHash, $fingerprintHash): void {
+                $this->applyVoterIdentityScope($query, $voterToken, $ipHash, $hardwareFingerprintHash, $fingerprintHash);
+            })
             ->get();
 
         $byQuestion = [];
@@ -264,6 +279,7 @@ class PollController extends Controller
             'terms_version' => ['nullable', 'string', 'max:20'],
             'voter_token' => ['nullable', 'string', 'max:100'],
             'fingerprint' => ['nullable', 'string', 'max:255'],
+            'hardware_fingerprint' => ['nullable', 'string', 'max:255'],
         ], [
             'option_id.required' => 'Debes seleccionar una opción.',
             'option_id.exists' => 'La opción seleccionada no pertenece a esta encuesta.',
@@ -318,6 +334,7 @@ class PollController extends Controller
             ? trim($validated['voter_token'])
             : 'doc:' . $document;
         $fingerprintHash = $this->hashValue($validated['fingerprint'] ?? $request->header('X-VOTER-FINGERPRINT'));
+        $hardwareFingerprintHash = $this->hashValue($validated['hardware_fingerprint'] ?? $request->header('X-DEVICE-FINGERPRINT'));
         $ipHash = $this->hashValue($consentIp);
 
         try {
@@ -336,6 +353,7 @@ class PollController extends Controller
                 $validated,
                 $voterToken,
                 $fingerprintHash,
+                $hardwareFingerprintHash,
                 $ipHash
             ): PollVote {
                 if ($assistant) {
@@ -380,6 +398,7 @@ class PollController extends Controller
                     'birth_date' => $assistant->birth_date?->format('Y-m-d'),
                     'voter_token' => $voterToken,
                     'fingerprint_hash' => $fingerprintHash,
+                    'hardware_fingerprint' => $hardwareFingerprintHash,
                     'ip_hash' => $ipHash,
                     'accepted_terms' => true,
                     'terms_accepted_at' => $now,
@@ -404,6 +423,39 @@ class PollController extends Controller
             'Tu registro y datos de asistente han sido guardados exitosamente.',
             201
         );
+    }
+
+    /**
+     * Aplica la regla combinada anti-doble voto:
+     * 1) voter_token coincide, O
+     * 2) ip_hash + hardware_fingerprint coinciden (bloquea incógnito y cambio de navegador en el mismo dispositivo), O
+     * 3) Retrocompatibilidad para votos previos (hardware_fingerprint IS NULL): ip_hash + fingerprint_hash coinciden.
+     */
+    protected function applyVoterIdentityScope(
+        $query,
+        ?string $voterToken,
+        ?string $ipHash,
+        ?string $hardwareFingerprintHash,
+        ?string $fingerprintHash
+    ): void {
+        if ($voterToken !== null) {
+            $query->orWhere('voter_token', $voterToken);
+        }
+
+        if ($ipHash !== null && $hardwareFingerprintHash !== null) {
+            $query->orWhere(function ($q) use ($ipHash, $hardwareFingerprintHash): void {
+                $q->where('ip_hash', $ipHash)
+                    ->where('hardware_fingerprint', $hardwareFingerprintHash);
+            });
+        }
+
+        if ($ipHash !== null && $fingerprintHash !== null) {
+            $query->orWhere(function ($q) use ($ipHash, $fingerprintHash): void {
+                $q->whereNull('hardware_fingerprint')
+                    ->where('ip_hash', $ipHash)
+                    ->where('fingerprint_hash', $fingerprintHash);
+            });
+        }
     }
 
     protected function extractVoterToken(Request $request): ?string

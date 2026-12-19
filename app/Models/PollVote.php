@@ -22,6 +22,7 @@ class PollVote extends Model
         'birth_date',
         'voter_token',
         'fingerprint_hash',
+        'hardware_fingerprint',
         'ip_hash',
         'accepted_terms',
         'terms_accepted_at',
